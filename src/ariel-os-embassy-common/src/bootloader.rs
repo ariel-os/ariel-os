@@ -1,7 +1,7 @@
 //! Common traits for implementing and using the ariel-os-bootloader infrastructure.
 use core::{cell::RefCell, ops::Range};
 
-use embassy_boot::BootLoaderConfig;
+use embassy_boot::{BootLoaderConfig, FirmwareUpdaterConfig};
 use embassy_embedded_hal::flash::partition::BlockingPartition;
 use embassy_sync::blocking_mutex::{Mutex, raw::CriticalSectionRawMutex};
 use embedded_storage::nor_flash::NorFlash;
@@ -161,6 +161,50 @@ pub trait BootLoaderBackend {
 
         Ok(BootLoaderConfig {
             active: active_partition,
+            dfu: dfu_partition,
+            state: state_partition,
+        })
+    }
+
+    /// Creates the firmware updater config.
+    /// # Errors
+    ///
+    /// Returns [`BootloaderBackendError::InvalidConfig`] when the flash configuration is invalid.
+    #[allow(clippy::cast_possible_truncation)]
+    fn config_firmware_updater<'a>(
+        flash_config: &FlashConfig,
+    ) -> Result<
+        FirmwareUpdaterConfig<
+            BlockingPartition<'a, CriticalSectionRawMutex, Self::DFU>,
+            BlockingPartition<'a, CriticalSectionRawMutex, Self::STATE>,
+        >,
+        BootloaderBackendError,
+    >
+    where
+        <Self as BootLoaderBackend>::ACTIVE: 'a,
+    {
+        let storage = Self::storage_config();
+
+        let dfu_partition = BlockingPartition::new(
+            storage.dfu_flash_controller,
+            flash_config
+                .dfu
+                .start
+                .checked_sub(storage.dfu_flash_offset)
+                .ok_or(BootloaderBackendError::InvalidConfig)?,
+            flash_config.dfu.len() as u32,
+        );
+        let state_partition = BlockingPartition::new(
+            storage.state_flash_controller,
+            flash_config
+                .bootloader_state
+                .start
+                .checked_sub(storage.state_flash_offset)
+                .ok_or(BootloaderBackendError::InvalidConfig)?,
+            flash_config.bootloader_state.len() as u32,
+        );
+
+        Ok(FirmwareUpdaterConfig {
             dfu: dfu_partition,
             state: state_partition,
         })
