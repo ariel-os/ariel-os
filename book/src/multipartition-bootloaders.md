@@ -1,0 +1,135 @@
+# Multi-Partition Bootloaders
+
+Full-firmware updates require a bootloader that supports two partitions, to allow recovering from an incomplete update process or rolling back a buggy firmware update.
+Some microcontrollers provide their own multi-partition bootloader.
+Currently, Ariel OS uses the vendor-provided multi-partition bootloader on ESP32 microcontrollers only.
+On other microcontrollers, Ariel OS provides its own multi-partition bootloader, called `ariel-os-bootloader`.
+
+<!-- NOTE: The RP2350 bootrom supports multiple partitions. -->
+> [!NOTE]
+> Some microcontrollers rely on a [ROM][rom-glossary-book] bootloader at boot.
+> Some of these microcontrollers may additionally use a second-stage bootloader in typical use cases, that is stored in [non-volatile memory][non-volatile-memory-glossary-book] and flashed at the same time as the firmware: this second-stage bootloader may only be tasked with initializing the microcontroller, or may also provide more advanced functionality, including multi-partition support.
+> In some rare cases, ROM bootloaders may themselves support multiple partitions.
+
+## Requirements on the Multi-Partition Bootloader
+
+To be usable for full-firmware updates, the multi-partition bootloader used must support at least two partitions, to store the firmware and the update payload.
+It should also allow switching between partitions in a way that is robust to power failures, and support automatic rollback if the newly run update appears to be buggy.
+
+Two partition schemes generally exist and can be used for full-firmware updates:
+
+- A pair of an active partition and a DFU partition, where the bootloader always boots into the *active* partition, and
+- A/B partitions, where the bootloader boots into either of them depending on the boot configuration.
+
+<!-- NOTE: ESP32s with ESP-IDF 2nd stage bootloader support A/B partitions. -->
+<!-- NOTE: RP2350's bootloader supports A/B partitions with address translation. -->
+The A/B partition scheme however requires a hardware mechanism to translate addresses, unless position-independent code is used, since the firmware is executed from a varying location in non-volatile memory, which makes it possible to use only on microcontrollers that support it.
+
+> [!NOTE]
+> In the following, we call "inactive" the partition where the current firmware is not executing from, where the application is to write the update payload.
+
+## Requirements of Ariel OS's Bootloader
+
+Ariel OS's bootloader implements the active+DFU partition scheme and expects the following partitions in [non-volatile memory][non-volatile-memory-glossary-book]:
+
+TODO: layout diagram (order not guaranteed)
+
+TODO: layout: defined by Ariel OS (order of partitions no guaranteed); location of bootloader required by microcontroller
+
+- Bootloader
+- Bootloader state
+- Active
+- DFU
+
+> [!NOTE]
+> The name of the DFU partition is unrelated to the USB DFU protocol; other mechanisms may be used to populate it.
+
+To update its firmware, the application for responsible carrying out the follow steps:
+
+<!-- NOTE: The application marks the update as ready using <https://docs.rs/embassy-boot/0.7.0/embassy_boot/struct.FirmwareUpdater.html#method.mark_updated>. -->
+1. Obtaining the update payload and populating the DFU partition in non-volatile memory with it.
+1. Checking the integrity of the written update payload.
+1. Marking the update as ready (with a flag in non-volatile memory) for the bootloader.
+1. Triggering a microcontroller reset to enter the bootloader.
+1. Marking the update as successful, after the application boots again, and after checking it operates properly.
+
+## Ariel OS's Bootloader's Behavior
+
+<!-- NOTE: reference: <https://blog.drogue.io/firmware-updates-part-1/#power-fail-safety>. -->
+Ariel OS's bootloader is always executed first by the microcontroller reset.
+When an update has not been marked as ready by the application (which is the normal booting process), the bootloader then jumps to the application.
+When an update *has* been marked as ready, the bootloader swaps the contents of the active partition and of the DFU partition in a way that is robust to power failure.
+When swapping is complete, the bootloader clears the "update ready" flag, and then jumps to the application as usual.
+If the update should be rolled backed (see below), the bootloader swaps back the active and DFU partitions.
+
+<!-- TODO: consider providing some guarantees about what the bootloader does not modify.  -->
+
+This process is robust to power failures:
+
+- If swapping is interrupted, the bootloader detects this as the "update ready" flag is still set, and simply resums the swapping.
+- Similarly, rollback resumes if interrupted.
+
+If the bootloader runs while swapping has previously completed but the update has not been marked as successful by the application, it concludes that that the new firmware is not operating properly and initiates a rollback, swapping back the partitions.
+On supported microcontrollers, the bootloader sets up a watchdog to automatically trigger reset after a fixed duration, to allow rebooting into the bootloader if the application is not responsive after an update.
+
+TODO: document no rollback loop
+
+TODO: how to compile and flash the bootloader
+
+> [!IMPORTANT]
+> Currently the behavior is not compatible with [persistent storage][storage-book]: attempting to use it will result in the storage contents functionally being deleted on each device update.
+
+> [!TIP]
+> `ariel-os-bootloader` currently uses [`embassy-boot`][embassy-boot-embassy-book] for its bootloader implementation.
+
+> [!NOTE]
+> Currently the bootloader itself does check the update payload for integrity or authenticity.
+> The application is responsible for doing this, after populating the DFU partition.
+
+## Using Ariel OS's Bootloader
+
+Ariel OS's bootloader is a regular Ariel OS application and is called `ariel-os-bootloader`.
+This section explains how to build and flash the bootloader and an application from an out-of-tree application.
+
+Before flashing the bootloader and the application, the non-volatile memory should first be [entirely erased][flashing-debug-interface-book]:
+
+```sh
+laze -C build/imports/ariel-os/src/ariel-os-bootloader build -b <builder> flash-erase-all
+```
+
+From an [out-of-tree application][ariel-os-oot-application-book], the bootloader can then be compiled and [flashed][flashing-debug-interface-book] using the following:
+
+```sh
+laze -C build/imports/ariel-os/src/ariel-os-bootloader build -b <builder> flash
+```
+
+> [!NOTE]
+> [Logging][logging-book] is disabled by default in the bootloader.
+
+TODO: change the laze module name.
+
+To use an Ariel OS application in combination with Ariel OS's bootloader, the application must be compiled with the `device-update` [laze module][laze-modules-book].
+It can then be built and flashed normally.
+
+TODO: the application must mark the boot as successful, or else the bootloader will rollback.
+
+TODO: document the usage (flashed by `espflash` and probe-rs) and behavior of the ESP-IDF second-stage bootloader <https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32/api-guides/bootloader.html>
+
+## Populating the Inactive Partition With the Update Payload
+
+As mentioned above, the application is generally responsible for populating the inactive partition with the update payload, to be picked up by the bootloader.
+The application can implement fetching the update payload from the network, or through other means.
+Alternatively, the inactive partition may be populated by circumventing the application, for instance through the [debug interface][debug-interface-book] or over ROM bootloaders' protocols (e.g., [DfuSe][flashing-through-bootloaders-dfuse-book] on STM32 MCUs or PICOBOOT on RP MCUs), before marking the update as ready.
+
+The inactive partition can be populated while the device is normally operating (e.g., an update payload may be fetched by the application in the background).
+
+[ariel-os-oot-application-book]: ./getting-started.md#starting-an-application-project-from-a-template-repository
+[embassy-boot-embassy-book]: https://embassy.dev/book/#_bootloader
+[rom-glossary-book]: ./glossary.md#rom
+[non-volatile-memory-glossary-book]: ./glossary.md#non-volatile-memory
+[storage-book]: ./storage.md
+[debug-interface-book]: ./flashing-debugging.md#debug-interfaces-protocols-and-probes
+[flashing-through-bootloaders-dfuse-book]: ./flashing-debugging.md#:~:text=DfuSe
+[flashing-debug-interface-book]: ./flashing-debugging.md#flashing-trough-debug-interface-protocols
+[laze-modules-book]: ./build-system.md#laze-modules
+[logging-book]: ./logging.md
