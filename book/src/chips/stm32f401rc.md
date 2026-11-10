@@ -11,9 +11,15 @@
 |Debug Channel|<span title="supported">✅</span>|
 |Logging|<span title="supported">✅</span>|
 |GPIO|<span title="supported">✅</span>|
+<<<<<<< HEAD
 |I2C Controller Mode|<span title="supported">✅</span>|
 |SPI Main Mode|<span title="needs testing">🚦</span>|
 |UART|<span title="supported">✅</span>|
+=======
+|I2C Controller Mode|<span title="needs testing">🚦</span>|
+|SPI Main Mode|<span title="needs testing">🚦</span>|
+|UART|<span title="needs testing">🚦</span>|
+>>>>>>> 891d5833 (docs: update generated board summary)
 |Ethernet|<span title="not available on this piece of hardware">–</span>|
 |User USB|<span title="supported">✅</span>|
 |Ethernet over USB|<span title="supported">✅</span>|
@@ -83,17 +89,30 @@ Boards using this chip.
   <tbody>
 	<tbody class="odd">
       <tr>
+<<<<<<< HEAD
 	    <td rowspan="2"><a href="../boards/generic-blackpill-f401rc.html">Generic Blackpill-F401RC</a></td>
 	  </tr>
 	  <tr>
 	    <td><code>generic-blackpill-f401rc</code></td>
+=======
+	    <td rowspan="2"><a href="../boards/black-pill-stm32f401rc.html">Black Pill STM32F401RC</a></td>
+	  </tr>
+	  <tr>
+	    <td><code>blackpill-f401rc</code></td>
+>>>>>>> 891d5833 (docs: update generated board summary)
 		<td style="text-align: center;">3</td>
 		  <td class="support-cell" title="supported">✅</td>
 		  <td class="support-cell" title="supported">✅</td>
 		  <td class="support-cell" title="supported">✅</td>
+<<<<<<< HEAD
 		  <td class="support-cell" title="supported">✅</td>
 		  <td class="support-cell" title="needs testing">🚦</td>
 		  <td class="support-cell" title="supported">✅</td>
+=======
+		  <td class="support-cell" title="needs testing">🚦</td>
+		  <td class="support-cell" title="needs testing">🚦</td>
+		  <td class="support-cell" title="needs testing">🚦</td>
+>>>>>>> 891d5833 (docs: update generated board summary)
 		  <td class="support-cell" title="not available on this piece of hardware">–</td>
 		  <td class="support-cell" title="supported">✅</td>
 		  <td class="support-cell" title="supported">✅</td>
