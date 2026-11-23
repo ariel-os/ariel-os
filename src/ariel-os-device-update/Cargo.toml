@@ -1,0 +1,17 @@
+[package]
+name = "ariel-os-device-update"
+version = "0.6.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+ariel-os-hal = { workspace = true, features = ["nvm-driver"] }
+ariel-os-nvm-driver = { workspace = true }
+defmt = { workspace = true, optional = true }
+embedded-io-async = { workspace = true }
+embedded-storage = { workspace = true }
+
+[lints]
+workspace = true
