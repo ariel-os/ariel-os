@@ -80,8 +80,17 @@ pub mod device_update {
 
     #[doc(inline)]
     pub use ariel_os_device_update::{DeviceUpdater, DeviceUpdaterBuilder, DeviceUpdaterError};
-
-    pub use ariel_os_bootloader_common::{HalDeviceUpdater, HalDeviceUpdaterBuilder};
+    cfg_select! {
+        feature = "ariel-os-bootloader-application" => {
+            pub use ariel_os_bootloader_common::{HalDeviceUpdater, HalDeviceUpdaterBuilder};
+        }
+        feature = "esp-device-update" => {
+            pub use ariel_os_hal::hal::bootloader::{HalDeviceUpdater, HalDeviceUpdaterBuilder};
+        }
+        _ => {
+            compile_error!("Unsupported device-update platform");
+        }
+    }
 }
 
 /// This module contains all third party crates as used by Ariel OS.
