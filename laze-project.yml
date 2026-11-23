@@ -467,7 +467,7 @@ contexts:
       - has_hwrng
     env:
       esp_wifi_heapsize_required: $(72*1024)
-      ESP_PARTITION_FILE: ${relroot}/${build-dir}/bin/${builder}/cargo/${RUSTC_TARGET}/${PROFILE_DIR}/${app}-partitions.csv
+      ESP_PARTITION_FILE: ${build-dir}/bin/${builder}/cargo/${RUSTC_TARGET}/${PROFILE_DIR}/${app}-partitions.csv
       RUSTFLAGS:
         # linkall first
         - -Clink-arg=-Tlinkall.x
@@ -1556,7 +1556,7 @@ modules:
       - flashing-tool
     env:
       global:
-        CARGO_RUNNER: '"espflash flash --monitor --partition-table ${ESP_PARTITION_FILE}"'
+        CARGO_RUNNER: '"espflash flash --monitor --partition-table ${relroot}/${ESP_PARTITION_FILE}"'
     tasks:
       flash-erase-all:
         help: Erases the entire non-volatile memory, including user data.
