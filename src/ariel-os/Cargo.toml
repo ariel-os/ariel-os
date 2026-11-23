@@ -294,7 +294,11 @@ ariel-os-bootloader-loader = [
 # ariel-os-bootloader shared by bootloader / updater
 ariel-os-bootloader = ["ariel-os-embassy/bootloader"]
 
-esp-device-update = ["ariel-os-rt/esp-device-update"]
+esp-device-update = [
+  "ariel-os-embassy/bootloader",
+  "ariel-os-hal/bootloader",
+  "ariel-os-rt/esp-device-update",
+]
 
 # features needed for `cargo test`
 _test = [

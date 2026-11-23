@@ -20,5 +20,9 @@ embassy-boot = { workspace = true }
 embassy-embedded-hal = { workspace = true }
 embassy-sync = { workspace = true }
 
+[target.'cfg(context = "esp")'.dependencies]
+esp-bootloader-esp-idf = { workspace = true }
+esp-storage = { workspace = true }
+
 [lints]
 workspace = true

@@ -26,6 +26,7 @@ embassy-time-queue-utils = { workspace = true, optional = true }
 embedded-hal = { workspace = true }
 embedded-hal-async = { workspace = true }
 embedded-io-async = { workspace = true, optional = true }
+embedded-storage = { workspace = true, optional = true }
 esp-alloc = { workspace = true, default-features = false, optional = true }
 esp-bootloader-esp-idf = { workspace = true }
 esp-hal = { workspace = true, default-features = false, features = [
