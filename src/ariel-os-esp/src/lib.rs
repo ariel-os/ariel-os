@@ -39,6 +39,7 @@ pub mod hwrng {
 pub mod i2c;
 
 #[cfg(feature = "nvm-driver")]
+#[doc(hidden)]
 pub mod nvm;
 
 #[doc(hidden)]
