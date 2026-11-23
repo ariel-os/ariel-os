@@ -133,7 +133,7 @@ nvm-driver = [
   "dep:embassy-sync",
   "dep:embedded-storage",
 
-  #"ariel-os-esp/nvm-driver",
+  "ariel-os-esp/nvm-driver",
   "ariel-os-nrf/nvm-driver",
   "ariel-os-rp/nvm-driver",
   "ariel-os-stm32/nvm-driver",
