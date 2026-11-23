@@ -48,3 +48,10 @@ fn main(_spawner: ariel_os::asynch::Spawner) {
     }
     jump_to_application(flash_config.active.start)
 }
+
+// For clippy.
+#[cfg(not(context = "ariel-os"))]
+#[panic_handler]
+fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
+    loop {}
+}
