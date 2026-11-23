@@ -1384,6 +1384,20 @@ modules:
         FEATURES:
           - ariel-os/ariel-os-bootloader-application
 
+  - name: device-update-esp-bootloader
+    help: Provides esp bootloader based device update.
+    provides_unique:
+      - device-update-impl
+    context:
+      - esp
+    env:
+      global:
+        executor_stacksize_required:
+          # needs space for buffers
+          - "16384"
+        FEATURES:
+          - ariel-os/esp-device-update
+
   - name: emit-stack-sizes
     conflicts:
       - stable
