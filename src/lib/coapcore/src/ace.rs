@@ -74,12 +74,26 @@ pub struct HeaderMap<'a> {
 }
 
 impl HeaderMap<'_> {
-    /// Merge two header maps, using the latter's value in case of conflict.
-    fn updated_with(&self, other: &Self) -> Self {
-        Self {
-            alg: self.alg.or(other.alg),
-            iv: self.iv.or(other.iv),
-        }
+    /// Merges two header maps, returning an error if any parsed header label appears in both.
+    ///
+    /// Per Section 3 of RFC 9052, applications should verify that the same label does not occur in
+    /// both the protected and unprotected headers.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CredentialErrorDetail::ProtocolViolation`] if both maps contain the same known
+    /// header parameter.
+    fn merge_disjoint(&self, other: &Self) -> Result<Self, CredentialError> {
+        let &Self { alg, iv } = self;
+        let alg = match (alg, other.alg) {
+            (Some(_), Some(_)) => return Err(CredentialErrorDetail::ProtocolViolation.into()),
+            (a, b) => a.or(b),
+        };
+        let iv = match (iv, other.iv) {
+            (Some(_), Some(_)) => return Err(CredentialErrorDetail::ProtocolViolation.into()),
+            (a, b) => a.or(b),
+        };
+        Ok(Self { alg, iv })
     }
 }
 
@@ -164,7 +178,7 @@ impl CoseEncrypt0<'_> {
         // encounter this here
         let protected: HeaderMap<'_> = minicbor::decode(self.protected)?;
         trace!("Protected decoded as header map: {:?}", protected);
-        let headers = self.unprotected.updated_with(&protected);
+        let headers = self.unprotected.merge_disjoint(&protected)?;
 
         let aad = Encrypt0 {
             context: "Encrypt0",
@@ -536,7 +550,7 @@ pub(crate) fn process_edhoc_token<GeneralClaims>(
             "Decoded protected header map {:?} inside sign1 container {:?}",
             &protected, &sign1
         );
-        let headers = sign1.unprotected.updated_with(&protected);
+        let headers = sign1.unprotected.merge_disjoint(&protected)?;
 
         let aad = SigStructureForSignature1 {
             context: "Signature1",
@@ -580,4 +594,58 @@ pub(crate) fn process_edhoc_token<GeneralClaims>(
     );
 
     Ok((credential, processed))
+}
+
+#[cfg(test)]
+#[expect(clippy::missing_panics_doc, reason = "test functions")]
+mod tests {
+    use super::HeaderMap;
+
+    #[test]
+    fn merge_disjoint_combines_non_overlapping_fields() {
+        let unprotected = HeaderMap {
+            alg: None,
+            iv: Some(b"0123456789abc"),
+        };
+        let protected = HeaderMap {
+            alg: Some(31),
+            iv: None,
+        };
+
+        let merged = unprotected.merge_disjoint(&protected).unwrap();
+        assert_eq!(merged.alg, Some(31));
+        assert_eq!(merged.iv, Some(&b"0123456789abc"[..]));
+    }
+
+    #[test]
+    fn merge_disjoint_rejects_duplicate_alg() {
+        let unprotected = HeaderMap {
+            alg: Some(31),
+            iv: None,
+        };
+        let protected = HeaderMap {
+            alg: Some(31),
+            iv: None,
+        };
+        assert!(unprotected.merge_disjoint(&protected).is_err());
+
+        let protected_diff = HeaderMap {
+            alg: Some(-7),
+            iv: None,
+        };
+        assert!(unprotected.merge_disjoint(&protected_diff).is_err());
+    }
+
+    #[test]
+    fn merge_disjoint_rejects_duplicate_iv() {
+        let unprotected = HeaderMap {
+            alg: None,
+            iv: Some(b"unprotected"),
+        };
+        let protected = HeaderMap {
+            alg: Some(31),
+            iv: Some(b"protected"),
+        };
+        assert!(unprotected.merge_disjoint(&protected).is_err());
+    }
 }
