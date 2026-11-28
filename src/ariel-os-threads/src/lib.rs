@@ -275,6 +275,9 @@ impl Scheduler {
     /// Panics if `tid` is >= [`THREAD_COUNT`].
     fn set_state(&mut self, tid: ThreadId, state: ThreadState) -> ThreadState {
         let thread = self.get_unchecked_mut(tid);
+        if thread.state == state {
+            return state;
+        }
         let old_state = core::mem::replace(&mut thread.state, state);
         let prio = thread.prio;
         if state == ThreadState::Running {
@@ -829,4 +832,53 @@ pub fn current_stack_limits() -> Option<(usize, usize)> {
             .current()
             .map(|thread| (thread.stack_lowest, thread.stack_highest))
     })
+}
+
+#[cfg(all(test, feature = "single-core"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn set_state_running_is_noop_when_already_running() {
+        let mut scheduler = Scheduler::new();
+        let curr_tid = ThreadId::new(0);
+        let curr_prio = RunqueueId::new(1);
+        let other_tid = ThreadId::new(1);
+        let other_prio = RunqueueId::new(2);
+
+        {
+            let curr = scheduler.get_unchecked_mut(curr_tid);
+            curr.tid = curr_tid;
+            curr.prio = curr_prio;
+            curr.state = ThreadState::Running;
+        }
+        scheduler.current_thread = Some(curr_tid);
+        scheduler.runqueue.add(curr_tid, curr_prio);
+
+        {
+            let other = scheduler.get_unchecked_mut(other_tid);
+            other.tid = other_tid;
+            other.prio = other_prio;
+            other.state = ThreadState::Running;
+        }
+
+        // Calling `set_state(..., Running)` on an already-running thread must not
+        // re-enqueue it (e.g., on multi-core where running threads are not in the
+        // runqueue) and must not trigger `schedule()` even if its priority is higher.
+        assert_eq!(
+            scheduler.set_state(other_tid, ThreadState::Running),
+            ThreadState::Running
+        );
+        assert_eq!(scheduler.get_state(other_tid), Some(ThreadState::Running));
+        assert_eq!(scheduler.runqueue.peek_head(other_prio), None);
+
+        // Calling `set_state(..., Running)` on the current running thread must not
+        // fall through into the non-running transition and pop it from the runqueue.
+        assert_eq!(
+            scheduler.set_state(curr_tid, ThreadState::Running),
+            ThreadState::Running
+        );
+        assert_eq!(scheduler.get_state(curr_tid), Some(ThreadState::Running));
+        assert_eq!(scheduler.runqueue.peek_head(curr_prio), Some(curr_tid));
+    }
 }
