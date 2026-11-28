@@ -99,11 +99,13 @@ impl AifValue {
 impl Scope for AifValue {
     fn request_is_allowed<M: ReadableMessage>(&self, request: &M) -> bool {
         let code: u8 = request.code().into();
-        let (codebit, false) = 1u32.overflowing_shl(
-            u32::from(code)
-                .checked_sub(1)
-                .expect("Request codes are != 0"),
-        ) else {
+        let Some(shift) = u32::from(code).checked_sub(1) else {
+            // Having a zero code is an invariant violation of the CoAP stack (currently reachable
+            // via OSCORE inner plaintext, see https://github.com/ariel-os/ariel-os/issues/2563),
+            // and denying the request is safer and cheaper than panicking.
+            return false;
+        };
+        let (codebit, false) = 1u32.overflowing_shl(shift) else {
             return false;
         };
         let mut decoder = minicbor::Decoder::new(&self.0);
@@ -199,5 +201,22 @@ impl From<DenyAll> for UnionScope {
 impl From<core::convert::Infallible> for UnionScope {
     fn from(value: core::convert::Infallible) -> Self {
         match value {}
+    }
+}
+
+#[cfg(test)]
+#[expect(clippy::missing_panics_doc, reason = "test functions")]
+mod tests {
+    use super::{AifValue, Scope as _};
+
+    #[test]
+    fn aif_denies_empty_code_without_panicking() {
+        // CBOR for [["/", 1]] (GET on "/").
+        let scope = AifValue::parse(&[0x81, 0x82, 0x61, b'/', 0x01]).unwrap();
+        let empty = coap_message_implementations::inmemory::Message::new(0, &[]);
+        assert!(!scope.request_is_allowed(&empty));
+
+        let get = coap_message_implementations::inmemory::Message::new(1, &[]);
+        assert!(scope.request_is_allowed(&get));
     }
 }
