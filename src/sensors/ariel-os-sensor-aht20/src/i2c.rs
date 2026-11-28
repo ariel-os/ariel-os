@@ -280,7 +280,11 @@ impl<I2C: Send> Sensor for Aht20<I2C> {
     }
 
     fn categories(&self) -> &'static [Category] {
-        &[Category::RelativeHumidityTemperature]
+        &[
+            Category::RelativeHumidity,
+            Category::RelativeHumidityTemperature,
+            Category::Temperature,
+        ]
     }
 
     fn reading_channels(&self) -> ReadingChannels {
@@ -375,6 +379,10 @@ mod tests {
                                     0b0110_1100_1011_1100_0011, // 445379 -> 42
                                     0b0110_1010_1001_0000_0010, // 436482 -> 332
                                 ),
+                                2 => (
+                                    0, // 0 -> 0
+                                    0, // 0 -> -500 (out of working range)
+                                ),
                                 _ => panic!("too many readings"),
                             };
                             // Status byte
@@ -393,7 +401,7 @@ mod tests {
                             // Temperature bits 8..
                             rbuf[5] = (samples.1 % (1 << 8)) as u8;
                             // CRC
-                            rbuf[5] = calculate_crc(&rbuf[..5]);
+                            rbuf[6] = calculate_crc(&rbuf[..6]);
                             self.reading_count += 1;
                             self.reading_status = false;
                         }
@@ -480,9 +488,31 @@ mod tests {
                         scaling: -1,
                     }
                 );
+
+                AHT20.trigger_measurement().unwrap();
+
+                let reading = AHT20.wait_for_reading().await.unwrap();
+                let [(_rh_channel, rh_sample), (_t_channel, t_sample)] =
+                    reading.samples().collect::<Vec<(ReadingChannel, Sample)>>()[0..2]
+                else {
+                    unreachable!()
+                };
+
+                assert_eq!(rh_sample.value(), Ok(0));
+                assert_eq!(t_sample.value(), Ok(-500));
+                assert_eq!(t_sample.metadata(), SampleMetadata::UnknownAccuracy);
             })
             .await;
         });
+    }
+
+    #[test]
+    fn categories() {
+        let aht20 = Aht20::<I2cDeviceMock>::new(None);
+        let categories = aht20.categories();
+        assert!(categories.contains(&Category::RelativeHumidity));
+        assert!(categories.contains(&Category::Temperature));
+        assert!(categories.contains(&Category::RelativeHumidityTemperature));
     }
 
     #[test]
