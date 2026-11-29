@@ -245,6 +245,11 @@ builders:
   env:
     CARGO_ENV:
     - CONFIG_SWI=WWDG
+- name: rt-thread-titan-board
+  parent: ra8p1
+  provides:
+  - has_buttons
+  - has_leds
 - name: seeedstudio-lora-e5-mini
   parent: stm32wle5jc
   provides:

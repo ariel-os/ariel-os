@@ -320,6 +320,23 @@ jobs:
             --
             --deny warnings
 
+      - run: echo 'RUSTFLAGS=--cfg context="cortex-m" --cfg context="ra" --cfg context="ra8p1" --cfg getrandom_backend="custom"' >> $GITHUB_ENV
+      - name: clippy for RA
+        uses: clechasseur/rs-clippy-check@1f566b8b39778a3778838ac8350a1c1effd7b91c # v6.1.2
+        with:
+          args: |
+            --locked
+            --target=thumbv8m.main-none-eabihf
+            --features "
+                defmt,
+                external-interrupts,
+                hwrng,
+                time,
+                "
+            -p ariel-os-ra
+            --
+            --deny warnings
+
       # Reset `RUSTFLAGS`.
       - run: echo 'RUSTFLAGS=' >> $GITHUB_ENV
       - name: clippy
@@ -496,6 +513,18 @@ jobs:
                     uart,
                     " \
                 -p ariel-os-stm32
+
+      - name: rustdoc for RA
+        run: |
+            RUSTDOCFLAGS='-D warnings --cfg context="ra" --cfg context="ra8p1"' cargo doc \
+                --no-deps \
+                --features "
+                    defmt,
+                    external-interrupts,
+                    hwrng,
+                    time,
+                    " \
+                -p ariel-os-ra
 
   lint-rustfmt:
     runs-on: ubuntu-latest
