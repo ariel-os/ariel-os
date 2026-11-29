@@ -53,6 +53,10 @@ Here is the list of supported chips in Ariel OS.
 - [RP2040](./rp2040.md)
 - [RP235xA](./rp235xa.md)
 
+## Renesas
+  
+- [RA8P1](./ra8p1.md)
+
 ## STMicroelectronics
   
 - [STM32C031C6](./stm32c031c6.md)

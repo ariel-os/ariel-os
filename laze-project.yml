@@ -374,6 +374,31 @@ contexts:
     env:
       PROBE_RS_CHIP: nRF9151_xxAA
 
+  - name: ra
+    help: Renesas RA MCU support (based on ra-metapac)
+    parent: ariel-os
+    selects:
+      - ?probe-rs
+    provides:
+      - has_device_identity
+      - sw/benchmark
+    env:
+      BOOTLOADER_SECTION_SIZE_PAGES: "4"
+
+  - name: ra8p1
+    parent: ra
+    selects:
+      - cortex-m85f
+    provides:
+      - has_hwrng
+    env:
+      PROBE_RS_CHIP: R7KA8P1KF
+      CHIP_NVM_PAGE_SIZE_BYTES: "0x2000"
+      CHIP_NVM_START_ADDRESS: "0x02000000"
+      CHIP_NVM_SIZE_BYTES: $(1024 * 1024)
+      CHIP_RAM_START_ADDRESS: "0x22000000"
+      CHIP_RAM_SIZE_BYTES: $(1488 * 1024)
+
   - name: rp
     help: Raspberry Pi Pico (2) MCU support (based on embassy-rp)
     parent: ariel-os
@@ -1258,6 +1283,15 @@ modules:
       global:
         RUSTFLAGS:
           - --cfg context=\"cortex-m33f\"
+
+  - name: cortex-m85f
+    selects:
+      - cortex-m
+      - thumbv8m.main-none-eabihf
+    env:
+      global:
+        RUSTFLAGS:
+          - --cfg context=\"cortex-m85f\"
 
   - name: xtensa
     context:
