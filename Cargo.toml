@@ -19,6 +19,7 @@ members = [
   "src/ariel-os-nrf",
   "src/ariel-os-nrf-time",
   "src/ariel-os-power",
+  "src/ariel-os-ra",
   "src/ariel-os-random",
   "src/ariel-os-rp",
   "src/ariel-os-sensors",
@@ -142,6 +143,7 @@ ariel-os-native = { path = "src/ariel-os-native" }
 ariel-os-nrf = { path = "src/ariel-os-nrf" }
 ariel-os-nrf-time = { path = "src/ariel-os-nrf-time" }
 ariel-os-power = { path = "src/ariel-os-power" }
+ariel-os-ra = { path = "src/ariel-os-ra" }
 ariel-os-random = { path = "src/ariel-os-random" }
 ariel-os-rp = { path = "src/ariel-os-rp" }
 ariel-os-rt = { path = "src/ariel-os-rt" }
@@ -190,6 +192,7 @@ reqwless = { version = "0.14", default-features = false }
 rtt-target = { version = "0.6.0" }
 
 bt-hci = { version = "0.8.1" }
+ra-metapac = { version = "0.3.6", default-features = false }
 rp-pac = { version = "7.0", default-features = false }
 serde = { version = "1.0.197", default-features = false }
 static_cell = { version = "2.1.1", default-features = false }

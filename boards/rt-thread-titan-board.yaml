@@ -1,0 +1,28 @@
+version: 0.5.0
+targets:
+  rt-thread-titan-board:
+    chip: ra8p1
+    leds:
+      # led0
+      - pin: P0_13
+        aliases:
+          - LED1
+        color: red
+        active: low
+      # led1
+      - pin: P0_12
+        aliases:
+          - LED2
+        color: blue
+        active: low
+      # led2
+      - pin: P6_13
+        aliases:
+          - LED3
+        color: green
+        active: low
+    buttons:
+      # button0
+      - pin: P1_10
+        resistor: pullup
+        active: low

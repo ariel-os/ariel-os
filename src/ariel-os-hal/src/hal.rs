@@ -45,6 +45,9 @@ cfg_select! {
     context = "nrf" => {
         pub use ariel_os_nrf::*;
     }
+    context = "ra" => {
+        pub use ariel_os_ra::*;
+    }
     context = "rp" => {
         pub use ariel_os_rp::*;
     }

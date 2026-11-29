@@ -136,6 +136,10 @@ criteria = "safe-to-deploy"
 version = "0.3.1"
 criteria = "safe-to-deploy"
 
+[[exemptions.anyhow]]
+version = "1.0.105"
+criteria = "safe-to-deploy"
+
 [[exemptions.as-slice]]
 version = "0.1.5"
 criteria = "safe-to-deploy"
@@ -1302,6 +1306,10 @@ criteria = "safe-to-deploy"
 
 [[exemptions.r-efi]]
 version = "5.2.0"
+criteria = "safe-to-deploy"
+
+[[exemptions.ra-metapac]]
+version = "0.3.6"
 criteria = "safe-to-deploy"
 
 [[exemptions.radium]]

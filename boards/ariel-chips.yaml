@@ -56,6 +56,7 @@ ariel:
     - nrf54l15-app
     - nrf9151
     - nrf9160
+    - ra8p1
     - rp2040
     - rp2350a
     - stm32c031c6
