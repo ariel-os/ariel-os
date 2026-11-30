@@ -1,4 +1,4 @@
-# Generic Black Pill STM32F401RC
+# Generic Blackpill-F401RC
 
 ## References
 

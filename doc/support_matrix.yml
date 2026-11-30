@@ -2078,7 +2078,7 @@ boards:
     builders:
       - st-nucleo-f401re
 
-  - name: Generic Black Pill STM32F401RC
+  - name: Generic Blackpill-F401RC
     url: https://web.archive.org/web/20260524035455/https://stm32world.com/wiki/Black_Pill
     builders:
       - generic-blackpill-f401rc
