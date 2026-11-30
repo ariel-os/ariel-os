@@ -35,7 +35,7 @@ builders:
   - has_buttons
   - has_host_facing_uart
   - has_i2c_bus
-- name: blackpill-f411ce
+- name: weactstudio-blackpill-v3_1
   parent: stm32f411ce
   provides:
   - has_buttons

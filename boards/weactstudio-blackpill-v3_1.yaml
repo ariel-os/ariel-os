@@ -1,6 +1,6 @@
 version: 0.5.0
 targets:
-  blackpill-f411ce:
+  weactstudio-blackpill-v3_1:
     chip: stm32f411ce
     flags:
       - has_usb_device_port
