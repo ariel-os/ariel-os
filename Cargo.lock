@@ -838,6 +838,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "bench-startup-time-task"
+version = "0.0.0"
+dependencies = [
+ "ariel-os",
+ "ariel-os-boards",
+]
+
+[[package]]
 name = "bindgen"
 version = "0.70.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
