@@ -9,8 +9,7 @@ cfg_select! {
     include!("adafruit-feather-nrf52840-sense.rs"); } context = "arduino-uno-q" => {
     include!("arduino-uno-q.rs"); } context = "bbc-microbit-v1" => {
     include!("bbc-microbit-v1.rs"); } context = "bbc-microbit-v2" => {
-    include!("bbc-microbit-v2.rs"); } context = "weactstudio-blackpill-v3_1" => {
-    include!("weactstudio-blackpill-v3_1.rs"); } context = "decawave-dwm1001-dev" => {
+    include!("bbc-microbit-v2.rs"); } context = "decawave-dwm1001-dev" => {
     include!("decawave-dwm1001-dev.rs"); } context = "dfrobot-firebeetle2-esp32-c6" => {
     include!("dfrobot-firebeetle2-esp32-c6.rs"); } context =
     "espressif-esp32-c3-devkit-rust-1" => {
@@ -72,5 +71,6 @@ cfg_select! {
     include!("ulanzi-tc001.rs"); } context = "unihiker-k10" => {
     include!("unihiker-k10.rs"); } context = "waveshare-esp32-s3-eth" => {
     include!("waveshare-esp32-s3-eth.rs"); } context = "waveshare-esp32-s3-matrix" => {
-    include!("waveshare-esp32-s3-matrix.rs"); } _ => {}
+    include!("waveshare-esp32-s3-matrix.rs"); } context = "weactstudio-blackpill-v3_1" =>
+    { include!("weactstudio-blackpill-v3_1.rs"); } _ => {}
 }

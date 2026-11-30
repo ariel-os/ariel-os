@@ -11,9 +11,6 @@ pub fn main() {
     println!("cargo::rustc-check-cfg=cfg(context, values(\"arduino-uno-q\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"bbc-microbit-v1\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"bbc-microbit-v2\"))");
-    println!(
-        "cargo::rustc-check-cfg=cfg(context, values(\"weactstudio-blackpill-v3_1\"))"
-    );
     println!("cargo::rustc-check-cfg=cfg(context, values(\"decawave-dwm1001-dev\"))");
     println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"dfrobot-firebeetle2-esp32-c6\"))"
@@ -110,5 +107,8 @@ pub fn main() {
     println!("cargo::rustc-check-cfg=cfg(context, values(\"waveshare-esp32-s3-eth\"))");
     println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"waveshare-esp32-s3-matrix\"))"
+    );
+    println!(
+        "cargo::rustc-check-cfg=cfg(context, values(\"weactstudio-blackpill-v3_1\"))"
     );
 }
