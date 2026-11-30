@@ -377,35 +377,84 @@ macro_rules! define_buttons {
         $crate::define_peripherals!(ButtonPeripherals{ $($fname: $pin,)*} );
     };
 }
+
 /// Packages an [`Input`](crate::gpio::Input) and an activity [`Level`](crate::gpio::Level) into a button struct.
 ///
 /// This creates a button struct named `name`. If the `"external-interrupts"` feature is set,
 /// [`IntEnabledInput`](crate::gpio::Input) will be used and the generated struct will implement
 ///  `wait_for_X` async functions using the interrupts.
+#[cfg(feature = "external-interrupts")]
 #[macro_export]
 macro_rules! define_button {
     (name: $name:ident, pin : $pin:ident, pull : $pull:ident, active : $active:ident, aliases : [$($alias:ident,)*]) => {
 
         #[allow(nonstandard_style)]
         pub struct $name {
-            inner: $crate::hal::button::Button
+            inner: $crate::hal::button::IntEnabledButton,
         }
 
         impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
             fn take_peripherals(&mut self) -> $name {
                 use $crate::gpio::Pull::*;
                 use $crate::gpio::Level::*;
-                let input_builder = $crate::gpio::Input::builder(
+
+                let button_builder = $crate::hal::button::Button::builder(
                     self.$pin.take().unwrap(),
                     $crate::select_pull!($pull, $active),
+                    $active,
                 );
+
                 $name {
-                    inner: $crate::hal::button::Button::new(
-                        $crate::hal::switch::SwitchPin::new(
-                            $crate::build_input!(input_builder),
-                            $active,
-                        )
-                    )
+                    inner: button_builder.build_with_interrupt().unwrap()
+                }
+            }
+        }
+
+        impl From<$name> for $crate::hal::button::IntEnabledButton {
+            fn from(button: $name) -> Self {
+                button.inner
+            }
+        }
+
+        impl $name {
+            $crate::impl_button_inner!(inner);
+        }
+
+        $(
+            $crate::define_alias!{$name = $alias}
+        )*
+
+    };
+}
+
+/// Packages an [`Input`](crate::gpio::Input) and an activity [`Level`](crate::gpio::Level) into a button struct.
+///
+/// This creates a button struct named `name`. If the `"external-interrupts"` feature is set,
+/// [`IntEnabledInput`](crate::gpio::Input) will be used and the generated struct will implement
+///  `wait_for_X` async functions using the interrupts.
+#[cfg(not(feature = "external-interrupts"))]
+#[macro_export]
+macro_rules! define_button {
+    (name: $name:ident, pin : $pin:ident, pull : $pull:ident, active : $active:ident, aliases : [$($alias:ident,)*]) => {
+
+        #[allow(nonstandard_style)]
+        pub struct $name {
+            inner: $crate::hal::button::Button,
+        }
+
+        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
+            fn take_peripherals(&mut self) -> $name {
+                use $crate::gpio::Pull::*;
+                use $crate::gpio::Level::*;
+
+                let button_builder = $crate::hal::button::Button::builder(
+                    self.$pin.take().unwrap(),
+                    $crate::select_pull!($pull, $active),
+                    $active,
+                );
+
+                $name {
+                    inner: button_builder.build()
                 }
             }
         }
@@ -426,19 +475,21 @@ macro_rules! define_button {
 
     };
 }
+
 /// Creates a struct of the given `name`, containing all of the [`Input`](crate::gpio::Input)
 /// that are part of the switch.
 ///
 /// if the `"external-interrupts"` feature is enabled then the inputs will be [`IntEnabledInput`](crate::gpio::IntEnabledInput)
 /// instead. The individual [`SwitchPin`](crate::hal::switch::SwitchPin)s, and the struct `name` itself in case of
 /// single pin switched, will implement `wait_for_X` async methods using the interrupts.
+#[cfg(feature = "external-interrupts")]
 #[macro_export]
 macro_rules! define_switch {
     (name: $name:ident, pins: [pin : $pin:ident, pull : $pull:ident, active : $active:ident,], aliases : [$($alias:ident,)*]) => {
 
         #[allow(nonstandard_style)]
         pub struct $name{
-            inner: $crate::hal::switch::SwitchPin
+            inner: $crate::hal::switch::IntEnabledSwitchPin,
         }
 
         impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
@@ -446,16 +497,113 @@ macro_rules! define_switch {
                 use $crate::gpio::Pull::*;
                 use $crate::gpio::Level::*;
 
-                let input_builder = $crate::gpio::Input::builder(
+                let switch_builder = $crate::hal::switch::SwitchPin::builder(
                     self.$pin.take().unwrap(),
                     $crate::select_pull!($pull, $active),
+                    $active,
                 );
 
                 $name{
-                    inner: $crate::hal::switch::SwitchPin::new(
-                        $crate::build_input!(input_builder),
-                        $active
-                    )
+                    inner: switch_builder.build_with_interrupt().unwrap()
+                }
+            }
+        }
+
+        impl $name {
+            $crate::impl_switch_inner!(inner);
+
+            pub fn pins(&mut self) -> (&mut $crate::hal::switch::IntEnabledSwitchPin,)
+            {
+                (&mut self.inner,)
+            }
+        }
+
+        $(
+            $crate::define_alias!{$name = $alias}
+        )*
+
+    };
+    (name: $name:ident, pins: [$(pin: $pin:ident, pull: $pull:ident, active: $active:ident,)+], aliases: [$($alias:ident,)*]) => {
+
+        #[allow(nonstandard_style)]
+        pub struct $name {
+            $(
+                $pin: $crate::hal::switch::IntEnabledSwitchPin,
+            )+
+        }
+
+        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
+            fn take_peripherals(&mut self) -> $name {
+                use $crate::gpio::Pull::*;
+                use $crate::gpio::Level::*;
+
+                $ (
+                    let switch_builder_$pin = $crate::hal::switch::SwitchPin::builder(
+                        self.$pin.take().unwrap(),
+                        $crate::select_pull!($pull, $active),
+                        $active,
+                    );
+                )+
+
+                $name {
+                    $(
+                        $pin: switch_builder_$pin.build_with_interrupt().unwrap(),
+                    )+
+                }
+            }
+        }
+
+        impl $name {
+            pub fn pins(&mut self) -> (
+                $(
+                    &mut $crate::repeat!($pin, $crate::hal::switch::IntEnabledSwitchPin),
+                )+
+            )
+            {
+                (
+                    $(
+                        &mut self.$pin,
+                    )+
+                )
+            }
+        }
+
+        $(
+            $crate::define_alias!{$name = $alias}
+        )*
+
+    };
+}
+
+/// Creates a struct of the given `name`, containing all of the [`Input`](crate::gpio::Input)
+/// that are part of the switch.
+///
+/// if the `"external-interrupts"` feature is enabled then the inputs will be [`IntEnabledInput`](crate::gpio::IntEnabledInput)
+/// instead. The individual [`SwitchPin`](crate::hal::switch::SwitchPin)s, and the struct `name` itself in case of
+/// single pin switched, will implement `wait_for_X` async methods using the interrupts.
+#[cfg(not(feature = "external-interrupts"))]
+#[macro_export]
+macro_rules! define_switch {
+    (name: $name:ident, pins: [pin : $pin:ident, pull : $pull:ident, active : $active:ident,], aliases : [$($alias:ident,)*]) => {
+
+        #[allow(nonstandard_style)]
+        pub struct $name{
+            inner: $crate::hal::switch::SwitchPin,
+        }
+
+        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
+            fn take_peripherals(&mut self) -> $name {
+                use $crate::gpio::Pull::*;
+                use $crate::gpio::Level::*;
+
+                let switch_builder = $crate::hal::switch::SwitchPin::builder(
+                    self.$pin.take().unwrap(),
+                    $crate::select_pull!($pull, $active),
+                    $active,
+                );
+
+                $name{
+                    inner: switch_builder.build()
                 }
             }
         }
@@ -489,20 +637,16 @@ macro_rules! define_switch {
                 use $crate::gpio::Level::*;
 
                 $ (
-                    let input_builder_$pin = $crate::gpio::Input::builder(
+                    let switch_builder_$pin = $crate::hal::switch::SwitchPin::builder(
                         self.$pin.take().unwrap(),
                         $crate::select_pull!($pull, $active),
+                        $active,
                     );
                 )+
 
                 $name {
                     $(
-                        $pin: $crate::hal::switch::SwitchPin::new(
-                            inner: $crate::hal::switch::SwitchPin::new(
-                                $crate::build_input!(input_builder_$pin),
-                                $active,
-                            )
-                        ),
+                        $pin: switch_builder_$pin.build(),
                     )+
                 }
             }
@@ -595,21 +739,6 @@ macro_rules! define_alias {
     ($name:ident<$lt:lifetime> = $alias:ident) => {
         #[allow(nonstandard_style)]
         pub type $alias<$lt> = $name<$lt>;
-    };
-}
-
-#[cfg(not(feature = "external-interrupts"))]
-#[macro_export]
-macro_rules! build_input {
-    ( $input:ident ) => {
-        $input.build()
-    };
-}
-#[cfg(feature = "external-interrupts")]
-#[macro_export]
-macro_rules! build_input {
-    ( $input:ident ) => {
-        $input.build_with_interrupt().unwrap()
     };
 }
 

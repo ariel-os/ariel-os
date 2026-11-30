@@ -3,23 +3,18 @@
 //! A switch is conceptually composed of one or multiple [`SwitchPin`].
 //! If the switch is a push-button, [`Button`](super::button::Button) can be used instead.
 
-use crate::gpio::Level;
+use core::marker::PhantomData;
+
+use crate::gpio::{Level, Pull, Input};
+
+use crate::hal::{IntoPeripheral, gpio::input::InputPin as HalInputPin};
 
 #[cfg(feature = "external-interrupts")]
-use crate::gpio::IntEnabledInput;
-
-#[cfg(not(feature = "external-interrupts"))]
-use crate::gpio::Input;
+use crate::gpio::{IntEnabledInput, input::Error};
 
 /// A pin of a switch.
 /// Combines an input and an active [`Level`].
-///
-/// If the `external-interrupts` feature is enabled, additionally provides `wait_for_X` methods.
 pub struct SwitchPin {
-    #[cfg(feature = "external-interrupts")]
-    input: IntEnabledInput<'static>,
-
-    #[cfg(not(feature = "external-interrupts"))]
     input: Input<'static>,
     active: Level,
 }
@@ -27,18 +22,31 @@ pub struct SwitchPin {
 impl SwitchPin {
     /// Returns a configured [`SwitchPin`].
     #[must_use]
-    #[cfg(not(feature = "external-interrupts"))]
-    pub fn new(input: Input<'static>, active: Level) -> Self {
-        Self { input, active }
+    pub fn new<P: HalInputPin + 'static> (pin: impl IntoPeripheral<'static, P>, active: Level, pull: Pull) -> Self {
+        Self::builder(pin, pull, active).build()
     }
 
-    /// Returns a configured [`SwitchPin`].
+    /// Returns a [`SwitchPinBuilder`], allowing the underlying GPIO to
+    /// be configured to use interrupts.
     #[must_use]
-    #[cfg(feature = "external-interrupts")]
-    pub fn new(input: IntEnabledInput<'static>, active: Level) -> Self {
-        Self { input, active }
+    pub fn builder<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static>(
+        pin: T, pull: Pull, active: Level,
+    ) -> SwitchPinBuilder<T, P> {
+        SwitchPinBuilder { pin, active, pull, _phantom: PhantomData }
     }
+}
 
+/// A pin of a switch that relies on hardware interrupts.
+/// Combines an input and an active [`Level`].
+///
+/// Provides `wait_for_X` methods.
+#[cfg(feature = "external-interrupts")]
+pub struct IntEnabledSwitchPin {
+    input: IntEnabledInput<'static>,
+    active: Level,
+}
+
+impl SwitchPin {
     /// Returns whether the pin is active.
     #[must_use]
     pub fn is_active(&self) -> bool {
@@ -53,7 +61,19 @@ impl SwitchPin {
 }
 
 #[cfg(feature = "external-interrupts")]
-impl SwitchPin {
+impl IntEnabledSwitchPin {
+    /// Returns whether the pin is active.
+    #[must_use]
+    pub fn is_active(&self) -> bool {
+        self.input.get_level() == self.active
+    }
+
+    /// Returns whether the pin is inactive.
+    #[must_use]
+    pub fn is_inactive(&self) -> bool {
+        self.input.get_level() != self.active
+    }
+
     /// Waits for the pin to be active.
     /// Returns immediately if the pin is already active.
     pub async fn wait_for_active(&mut self) {
@@ -90,6 +110,39 @@ impl SwitchPin {
         } else {
             self.input.wait_for_rising_edge().await;
         }
+    }
+}
+
+/// Builder type for [`SwitchPin`] that can be obtained with [`SwitchPin::builder()`].
+///
+/// It mirrors [`InputBuilder`](crate::gpio::input::InputBuilder).
+pub struct SwitchPinBuilder<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> {
+    pin: T,
+    active: Level,
+    pull: Pull,
+    _phantom: PhantomData<P>,
+}
+
+impl <T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> SwitchPinBuilder<T, P> {
+    /// Returns a [`SwitchPin`] by finalizing the builder.
+    pub(crate) fn build(self) -> SwitchPin {
+        SwitchPin {
+            input: Input::new(self.pin, self.pull),
+            active: self.active,
+        }
+    }
+
+    /// Returns an [`IntEnabledSwitchPin`] by finalizing the builder.
+    ///
+    /// # Errors
+    ///
+    /// See [`InputBuilder::build_with_interrupt()`](crate::gpio::input::InputBuilder::build_with_interrupt).
+    #[cfg(feature = "external-interrupts")]
+    pub fn build_with_interrupt(self) -> Result<IntEnabledSwitchPin, Error> {
+        Ok(IntEnabledSwitchPin {
+            input: Input::builder(self.pin, self.pull).build_with_interrupt()?,
+            active: self.active,
+        })
     }
 }
 
