@@ -9,8 +9,7 @@ cfg_select! {
     include!("adafruit-feather-nrf52840-sense.rs"); } context = "arduino-uno-q" => {
     include!("arduino-uno-q.rs"); } context = "bbc-microbit-v1" => {
     include!("bbc-microbit-v1.rs"); } context = "bbc-microbit-v2" => {
-    include!("bbc-microbit-v2.rs"); } context = "blackpill-f401rc" => {
-    include!("blackpill-f401rc.rs"); } context = "decawave-dwm1001-dev" => {
+    include!("bbc-microbit-v2.rs"); } context = "decawave-dwm1001-dev" => {
     include!("decawave-dwm1001-dev.rs"); } context = "dfrobot-firebeetle2-esp32-c6" => {
     include!("dfrobot-firebeetle2-esp32-c6.rs"); } context =
     "espressif-esp32-c3-devkit-rust-1" => {
@@ -27,6 +26,7 @@ cfg_select! {
     context = "espressif-esp32-s3-devkitc-1" => {
     include!("espressif-esp32-s3-devkitc-1.rs"); } context =
     "espressif-esp8684-devkitc-02" => { include!("espressif-esp8684-devkitc-02.rs"); }
+    context = "generic-blackpill-f401rc" => { include!("generic-blackpill-f401rc.rs"); }
     context = "heltec-wifi-lora-32-v3" => { include!("heltec-wifi-lora-32-v3.rs"); }
     context = "makerdiary-nrf52840-mdk-usb-dongle" => {
     include!("makerdiary-nrf52840-mdk-usb-dongle.rs"); } context =
