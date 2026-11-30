@@ -1,0 +1,12 @@
+[package]
+name = "bench-startup-time-task"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ariel-os = { workspace = true, default-features = true, features = ["time"] }
+ariel-os-boards = { workspace = true }
+
+[lints]
+workspace = true

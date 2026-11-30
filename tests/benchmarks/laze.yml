@@ -1,3 +1,4 @@
 subdirs:
   - bench-sched-flags
   - bench-sched-yield
+  - bench-startup-time-task
