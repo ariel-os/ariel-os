@@ -83,7 +83,7 @@ Boards using this chip.
   <tbody>
 	<tbody class="odd">
       <tr>
-	    <td rowspan="2"><a href="../boards/generic-black-pill-stm32f401rc.html">Generic Black Pill STM32F401RC</a></td>
+	    <td rowspan="2"><a href="../boards/generic-blackpill-f401rc.html">Generic Blackpill-F401RC</a></td>
 	  </tr>
 	  <tr>
 	    <td><code>generic-blackpill-f401rc</code></td>
