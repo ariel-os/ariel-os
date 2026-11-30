@@ -1728,7 +1728,7 @@ builders:
       wifi: not_available
       ethernet_over_usb: not_available
 
-  blackpill-f401rc:
+  generic-blackpill-f401rc:
     chip: stm32f401rc
     tier: "3"
     support:
@@ -2078,10 +2078,10 @@ boards:
     builders:
       - st-nucleo-f401re
 
-  - name: Black Pill STM32F401RC
+  - name: Generic Black Pill STM32F401RC
     url: https://web.archive.org/web/20260524035455/https://stm32world.com/wiki/Black_Pill
     builders:
-      - blackpill-f401rc
+      - generic-blackpill-f401rc
 
   - name: ST NUCLEO-F411RE
     url: https://web.archive.org/web/20250311221905/https://www.st.com/en/evaluation-tools/nucleo-f411re.html

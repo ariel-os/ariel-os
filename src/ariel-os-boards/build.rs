@@ -11,7 +11,6 @@ pub fn main() {
     println!("cargo::rustc-check-cfg=cfg(context, values(\"arduino-uno-q\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"bbc-microbit-v1\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"bbc-microbit-v2\"))");
-    println!("cargo::rustc-check-cfg=cfg(context, values(\"blackpill-f401rc\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"decawave-dwm1001-dev\"))");
     println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"dfrobot-firebeetle2-esp32-c6\"))"
@@ -43,6 +42,9 @@ pub fn main() {
     );
     println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"espressif-esp8684-devkitc-02\"))"
+    );
+    println!(
+        "cargo::rustc-check-cfg=cfg(context, values(\"generic-blackpill-f401rc\"))"
     );
     println!("cargo::rustc-check-cfg=cfg(context, values(\"heltec-wifi-lora-32-v3\"))");
     println!(

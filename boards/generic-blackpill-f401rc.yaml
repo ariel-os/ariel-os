@@ -1,6 +1,6 @@
 version: 0.5.0
 targets:
-  blackpill-f401rc:
+  generic-blackpill-f401rc:
     chip: stm32f401rc
     flags:
       - has_usb_device_port
