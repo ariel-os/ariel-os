@@ -9,7 +9,7 @@ use super::switch::SwitchPin;
 use crate::gpio::{Level, Pull};
 
 #[cfg(feature = "external-interrupts")]
-use crate::{hal::switch::IntEnabledSwitchPin, gpio::input::Error};
+use crate::{gpio::input::Error, hal::switch::IntEnabledSwitchPin};
 
 /// Represents a push-button.
 /// A push-button is typically a monostable tactile switch.
@@ -20,7 +20,7 @@ pub struct Button {
 }
 /// Represents a push-button with interrupts enabled.
 ///
-/// See [`Button``].
+/// See [`Button`].
 #[cfg(feature = "external-interrupts")]
 pub struct IntEnabledButton {
     switch: IntEnabledSwitchPin,
@@ -29,7 +29,11 @@ pub struct IntEnabledButton {
 impl Button {
     /// Returns a configured [`Button`].
     #[must_use]
-    pub fn new<P: HalInputPin + 'static> (pin: impl IntoPeripheral<'static, P>, active: Level, pull: Pull) -> Self {
+    pub fn new<P: HalInputPin + 'static>(
+        pin: impl IntoPeripheral<'static, P>,
+        active: Level,
+        pull: Pull,
+    ) -> Self {
         Self::builder(pin, pull, active).build()
     }
 
@@ -37,9 +41,16 @@ impl Button {
     /// be configured to use interrupts.
     #[must_use]
     pub fn builder<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static>(
-        pin: T, pull: Pull, active: Level,
+        pin: T,
+        pull: Pull,
+        active: Level,
     ) -> ButtonBuilder<T, P> {
-        ButtonBuilder { pin, active, pull, _phantom: PhantomData }
+        ButtonBuilder {
+            pin,
+            active,
+            pull,
+            _phantom: PhantomData,
+        }
     }
 }
 
@@ -103,7 +114,7 @@ impl IntEnabledButton {
 
 /// Builder type for [`Button`] that can be obtained with [`Button::builder`].
 ///
-/// It mirrors [`InputBuilder`](crate::gpio::input::InputBuilder)
+/// It mirrors [`InputBuilder`](crate::gpio::input::InputBuilder).
 pub struct ButtonBuilder<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> {
     pin: T,
     active: Level,
@@ -111,11 +122,11 @@ pub struct ButtonBuilder<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static
     _phantom: PhantomData<P>,
 }
 
-impl <T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> ButtonBuilder<T, P> {
+impl<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> ButtonBuilder<T, P> {
     /// Returns a [`Button`] by finalizing the builder.
     fn build(self) -> Button {
         Button {
-            switch: SwitchPin::builder(self.pin, self.pull, self.active).build()
+            switch: SwitchPin::builder(self.pin, self.pull, self.active).build(),
         }
     }
 

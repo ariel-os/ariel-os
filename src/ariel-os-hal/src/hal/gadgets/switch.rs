@@ -5,7 +5,7 @@
 
 use core::marker::PhantomData;
 
-use crate::gpio::{Level, Pull, Input};
+use crate::gpio::{Input, Level, Pull};
 
 use crate::hal::{IntoPeripheral, gpio::input::InputPin as HalInputPin};
 
@@ -22,7 +22,11 @@ pub struct SwitchPin {
 impl SwitchPin {
     /// Returns a configured [`SwitchPin`].
     #[must_use]
-    pub fn new<P: HalInputPin + 'static> (pin: impl IntoPeripheral<'static, P>, active: Level, pull: Pull) -> Self {
+    pub fn new<P: HalInputPin + 'static>(
+        pin: impl IntoPeripheral<'static, P>,
+        active: Level,
+        pull: Pull,
+    ) -> Self {
         Self::builder(pin, pull, active).build()
     }
 
@@ -30,9 +34,16 @@ impl SwitchPin {
     /// be configured to use interrupts.
     #[must_use]
     pub fn builder<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static>(
-        pin: T, pull: Pull, active: Level,
+        pin: T,
+        pull: Pull,
+        active: Level,
     ) -> SwitchPinBuilder<T, P> {
-        SwitchPinBuilder { pin, active, pull, _phantom: PhantomData }
+        SwitchPinBuilder {
+            pin,
+            active,
+            pull,
+            _phantom: PhantomData,
+        }
     }
 }
 
@@ -123,7 +134,7 @@ pub struct SwitchPinBuilder<T: IntoPeripheral<'static, P>, P: HalInputPin + 'sta
     _phantom: PhantomData<P>,
 }
 
-impl <T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> SwitchPinBuilder<T, P> {
+impl<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> SwitchPinBuilder<T, P> {
     /// Returns a [`SwitchPin`] by finalizing the builder.
     pub(crate) fn build(self) -> SwitchPin {
         SwitchPin {
