@@ -4,7 +4,7 @@
 use ariel_os_boards::pins;
 
 use ariel_os::{
-    hal::{button::Button, led::Led},
+    hal::{button::IntEnabledButton, led::Led},
     time::Timer,
 };
 
@@ -25,7 +25,7 @@ ariel_os::hal::group_peripherals!(Peripherals {
 async fn blinky(peripherals: Peripherals) {
     let mut led: Led = peripherals.led.into();
 
-    let mut button: Button = peripherals.button.into();
+    let mut button: IntEnabledButton = peripherals.button.into();
 
     #[cfg(feature = "use-switches")]
     let mut switch = peripherals.switch;
