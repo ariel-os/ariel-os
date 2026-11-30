@@ -136,7 +136,7 @@ pub struct SwitchPinBuilder<T: IntoPeripheral<'static, P>, P: HalInputPin + 'sta
 
 impl<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> SwitchPinBuilder<T, P> {
     /// Returns a [`SwitchPin`] by finalizing the builder.
-    pub(crate) fn build(self) -> SwitchPin {
+    pub fn build(self) -> SwitchPin {
         SwitchPin {
             input: Input::new(self.pin, self.pull),
             active: self.active,

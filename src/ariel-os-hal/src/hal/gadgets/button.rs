@@ -124,7 +124,7 @@ pub struct ButtonBuilder<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static
 
 impl<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> ButtonBuilder<T, P> {
     /// Returns a [`Button`] by finalizing the builder.
-    fn build(self) -> Button {
+    pub fn build(self) -> Button {
         Button {
             switch: SwitchPin::builder(self.pin, self.pull, self.active).build(),
         }
