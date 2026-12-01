@@ -42,6 +42,8 @@ To set an address that will persist across reboots, use the `ble-config-static-a
 By default the stack handles one connection and one L2CAP channel (besides GATT).
 Set `CONFIG_BLE_MAX_CONNS` and `CONFIG_BLE_MAX_CHANNELS` in the application's `CARGO_ENV` to allow more, for example `CONFIG_BLE_MAX_CONNS=3` for a peripheral that several centrals connect to at once.
 On nRF, `CONFIG_BLE_L2CAP_MTU` sets the size of the controller's L2CAP buffers (27 by default, up to 251).
+The SoftDevice Controller's default memory only fits one link with 27-byte buffers, so raising either of these on nRF also requires `CONFIG_BLE_SDC_MEM_SIZE`, in bytes: the build fails without it.
+When it is too small, the controller fails to start and logs how many bytes it needs.
 
 ## Using the BLE Stack
 
