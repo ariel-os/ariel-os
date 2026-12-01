@@ -1,0 +1,11 @@
+version: 0.5.0
+targets:
+  generic-bluepill-f103c8:
+    chip: stm32f103c8
+    flags:
+      - has_usb_device_port
+    leds:
+      - pin: PC13
+        color: blue
+        active: low
+

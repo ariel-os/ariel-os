@@ -6,3 +6,5 @@ apps:
           - "16384"
     selects:
       - network
+      - "context::stm32f103c8":
+          - too-little-memory

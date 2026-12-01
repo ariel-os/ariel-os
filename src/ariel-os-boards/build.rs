@@ -43,6 +43,7 @@ pub fn main() {
     println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"espressif-esp8684-devkitc-02\"))"
     );
+    println!("cargo::rustc-check-cfg=cfg(context, values(\"generic-bluepill-f103c8\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"heltec-wifi-lora-32-v3\"))");
     println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"makerdiary-nrf52840-mdk-usb-dongle\"))"

@@ -66,6 +66,8 @@ contexts:
       PROFILE: release
       PROFILE_DIR: $(if("${PROFILE}"=="dev", "debug", "${PROFILE}"))
       PROBE_RS_PROTOCOL: swd
+      # Extra arguments passed to probe-rs. Boards can override this.
+      PROBE_RS_EXTRA_ARGS: --preverify
       CARGO_PRESHELL: []
 
       # Stack size config
@@ -849,6 +851,22 @@ contexts:
       executor_stacksize_required_default: "512"
       PROBE_RS_CHIP: STM32F042K6
 
+  - name: stm32f103c8
+    parent: stm32
+    selects:
+      - cortex-m3
+      - single-core
+      - ram-small
+    env:
+      PROBE_RS_CHIP: STM32F103C8
+      # Preverification causes SWD AP WAIT errors on this target.
+      PROBE_RS_EXTRA_ARGS: ""
+      CHIP_NVM_PAGE_SIZE_BYTES: "1024"
+      CHIP_NVM_SIZE_BYTES: $(64 * 1024)
+      CHIP_RAM_SIZE_BYTES: $(20 * 1024)
+      RUSTFLAGS:
+          - --cfg capability=\"hw/stm32-usb-lp-can1-rx0\"
+
   - name: stm32f303cb
     parent: stm32
     selects:
@@ -1202,6 +1220,15 @@ modules:
         RUSTFLAGS:
           - --cfg context=\"cortex-m0-plus\"
 
+  - name: cortex-m3
+    selects:
+      - cortex-m
+      - thumbv7m-none-eabi
+    env:
+      global:
+        RUSTFLAGS:
+          - --cfg context=\"cortex-m3\"
+
   - name: cortex-m4
     selects:
       - cortex-m
@@ -1511,7 +1538,7 @@ modules:
 
     env:
       global:
-        CARGO_RUNNER: "'probe-rs run ${PROBE_RS_PROTOCOL} --chip ${PROBE_RS_CHIP} --preverify'"
+        CARGO_RUNNER: "'probe-rs run ${PROBE_RS_PROTOCOL} --chip ${PROBE_RS_CHIP} ${PROBE_RS_EXTRA_ARGS}'"
 
     tasks:
       flash-erase-all:
@@ -2688,3 +2715,4 @@ subdirs:
   - examples
   - src
   - tests
+
