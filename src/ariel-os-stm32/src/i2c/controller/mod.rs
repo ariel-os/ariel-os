@@ -8,7 +8,7 @@ use ariel_os_embassy_common::{i2c::controller::Kilohertz, impl_async_i2c_for_dri
 use embassy_embedded_hal::adapter::{BlockingAsync, YieldingAsync};
 use embassy_stm32::{
     bind_interrupts,
-    i2c::{mode::Master, EventInterruptHandler, I2c as InnerI2c, SclPin, SdaPin},
+    i2c::{EventInterruptHandler, I2c as InnerI2c, SclPin, SdaPin, mode::Master},
     mode::Blocking,
     peripherals,
     time::Hertz,
