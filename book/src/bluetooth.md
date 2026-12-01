@@ -37,6 +37,12 @@ To set an address that will persist across reboots, use the `ble-config-static-a
 > [!NOTE]
 > The address will be advertised as a [random static address](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/low-energy-controller/link-layer-specification.html#UUID-7edea27a-a47f-8436-4bd7-aedc1945c366_figure-idm4497995733171233616486354268) and the two most significant bits of the address will therefore be set to 1.
 
+## Connections and Channels
+
+By default the stack handles one connection and one L2CAP channel (besides GATT).
+Set `CONFIG_BLE_MAX_CONNS` and `CONFIG_BLE_MAX_CHANNELS` in the application's `CARGO_ENV` to allow more, for example `CONFIG_BLE_MAX_CONNS=3` for a peripheral that several centrals connect to at once.
+On nRF, `CONFIG_BLE_L2CAP_MTU` sets the size of the controller's L2CAP buffers (27 by default, up to 251).
+
 ## Using the BLE Stack
 
 To use BLE in your application, you need to get the pre-configured stack and build the host instance from it:

@@ -7,7 +7,7 @@ use nrf_sdc::{
 
 use static_cell::StaticCell;
 
-use ariel_os_embassy_common::ble::MTU;
+use ariel_os_embassy_common::ble::{L2CAP_MTU, MAX_CONNS};
 use ariel_os_log::debug;
 
 use crate::irqs::Irqs;
@@ -192,12 +192,13 @@ fn build_sdc<'d, const N: usize>(
     #[cfg(feature = "ble-central")]
     let builder = builder.support_central();
     #[cfg(feature = "ble-peripheral")]
-    let builder = builder.peripheral_count(1)?;
+    #[allow(clippy::cast_possible_truncation)]
+    let builder = builder.peripheral_count(MAX_CONNS as u8)?;
     #[cfg(feature = "ble-central")]
     let builder = builder.central_count(1)?;
 
     #[allow(clippy::cast_possible_truncation)]
-    let builder = builder.buffer_cfg(MTU as u16, MTU as u16, L2CAP_TXQ, L2CAP_RXQ)?;
+    let builder = builder.buffer_cfg(L2CAP_MTU as u16, L2CAP_MTU as u16, L2CAP_TXQ, L2CAP_RXQ)?;
 
     builder.build(p, rng, mpsl, mem)
 }
