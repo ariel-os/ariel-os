@@ -6,14 +6,14 @@ use portable_atomic::{AtomicBool, Ordering};
 
 use ariel_os_embassy_common::{
     impl_async_spibus_for_driver_enum,
-    spi::{BitOrder, Mode, main::Kilohertz},
+    spi::{main::Kilohertz, BitOrder, Mode},
 };
 use embassy_embedded_hal::adapter::{BlockingAsync, YieldingAsync};
 use embassy_stm32::{
     gpio,
     mode::Blocking,
     peripherals,
-    spi::{MisoPin, MosiPin, SckPin, Spi as InnerSpi, mode::Master},
+    spi::{mode::Master, MisoPin, MosiPin, SckPin, Spi as InnerSpi},
     time::Hertz,
 };
 
@@ -196,7 +196,14 @@ define_spi_drivers!(
    SPI3 => SPI3,
    // TODO: the MCU has a fourth SPI peripheral, but it does not seem supported by Embassy.
 );
-#[cfg(any(context = "stm32f401re", context = "stm32f401rc"))]
+#[cfg(context = "stm32f401re")]
+define_spi_drivers!(
+   SPI1 => SPI1,
+   SPI2 => SPI2,
+   SPI3 => SPI3,
+   SPI4 => SPI4,
+);
+#[cfg(context = "stm32f401rc")]
 define_spi_drivers!(
    SPI1 => SPI1,
    SPI2 => SPI2,
