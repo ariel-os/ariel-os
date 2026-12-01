@@ -190,7 +190,8 @@ mod memoryx {
         }
 
         // Going with a conservative default of `6` here, which fits embassy boot + logging.
-        let bootloader_size_pages = u64_from_env_maybe("CHIP_EMBASSY_BOOT_SIZE_PAGES").unwrap_or(6);
+        let bootloader_size_pages =
+            u64_from_env_maybe("BOOTLOADER_SECTION_SIZE_PAGES").unwrap_or(6);
 
         layout.add_section(fix_linker_name(
             Section::new("BOOTLOADER")
