@@ -18,7 +18,8 @@ static MPSL: StaticCell<MultiprotocolServiceLayer<'_>> = StaticCell::new();
 static SDC_MEM: StaticCell<sdc::Mem<SDC_MEM_SIZE>> = StaticCell::new();
 static RNG: StaticCell<ariel_os_random::CryptoRngSend> = StaticCell::new();
 
-// Memory to allocate to the SoftDevice Controller (SDC).
+// Default memory to allocate to the SoftDevice Controller (SDC), for one link with the default
+// L2CAP buffers.
 //
 // During testing central mode needed 2912 bytes, peripheral mode needed 1448 bytes.
 // Multirole (central + peripheral) needed 6080 bytes. Allocate more here if using extended features.
@@ -28,30 +29,47 @@ static RNG: StaticCell<ariel_os_random::CryptoRngSend> = StaticCell::new();
     feature = "ble-peripheral",
     not(feature = "ble-central")
 ))]
-const SDC_MEM_SIZE: usize = 2880;
+const DEFAULT_SDC_MEM_SIZE: usize = 2880;
 #[cfg(all(
     context = "nrf52",
     feature = "ble-central",
     not(feature = "ble-peripheral")
 ))]
-const SDC_MEM_SIZE: usize = 2912;
+const DEFAULT_SDC_MEM_SIZE: usize = 2912;
 #[cfg(all(context = "nrf52", feature = "ble-peripheral", feature = "ble-central"))]
-const SDC_MEM_SIZE: usize = 6080;
+const DEFAULT_SDC_MEM_SIZE: usize = 6080;
 
 #[cfg(all(
     context = "nrf53",
     feature = "ble-peripheral",
     not(feature = "ble-central")
 ))]
-const SDC_MEM_SIZE: usize = 4768;
+const DEFAULT_SDC_MEM_SIZE: usize = 4768;
 #[cfg(all(
     context = "nrf53",
     feature = "ble-central",
     not(feature = "ble-peripheral")
 ))]
-const SDC_MEM_SIZE: usize = 4904;
+const DEFAULT_SDC_MEM_SIZE: usize = 4904;
 #[cfg(all(context = "nrf53", feature = "ble-peripheral", feature = "ble-central"))]
-const SDC_MEM_SIZE: usize = 6080;
+const DEFAULT_SDC_MEM_SIZE: usize = 6080;
+
+/// Memory to allocate to the SDC: the default above, unless `CONFIG_BLE_SDC_MEM_SIZE` sets it.
+///
+/// The SDC's need grows with the number of links and the size of their buffers, and it can only be
+/// queried at runtime: when the buffer is too small, building the SDC fails and logs how many bytes
+/// it needs.
+const SDC_MEM_SIZE: usize = ariel_os_utils::usize_from_env_or!(
+    "CONFIG_BLE_SDC_MEM_SIZE",
+    DEFAULT_SDC_MEM_SIZE,
+    "memory for the nRF SoftDevice Controller, in bytes"
+);
+
+const _: () = assert!(
+    (MAX_CONNS == 1 && L2CAP_MTU == 27) || option_env!("CONFIG_BLE_SDC_MEM_SIZE").is_some(),
+    "the default SoftDevice Controller memory fits one link with 27-byte buffers: \
+     with CONFIG_BLE_MAX_CONNS or CONFIG_BLE_L2CAP_MTU raised, set CONFIG_BLE_SDC_MEM_SIZE"
+);
 
 // Size of the TX buffer (number of packets), minimum is 1, SoftDevice default is 3 (SDC_DEFAULT_TX_PACKET_COUNT).
 const L2CAP_TXQ: u8 = 3;
