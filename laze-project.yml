@@ -1912,6 +1912,18 @@ modules:
         FEATURES:
           - ariel-os/ble-config-static-address
 
+  - name: ble-config-address-from-device-id
+    help: Derive the BLE address from the device's identity, so it stays the same across reboots and differs between devices. The two most significant bits will be set to 1 to indicate a static random address.
+    selects:
+      - ble
+      - hw/device-identity
+    conflicts:
+      - ble-config-static-address
+    env:
+      global:
+        FEATURES:
+          - ariel-os/ble-config-address-from-device-id
+
   - name: has_nrf91_modem
     selects:
       - doc-only
