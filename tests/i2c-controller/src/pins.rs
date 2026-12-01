@@ -112,6 +112,14 @@ ariel_os::hal::define_peripherals!(Peripherals {
     i2c_scl: PB8,
 });
 
+#[cfg(any(context = "stm32f401rc"))]
+pub type SensorI2c = i2c::controller::I2C1;
+#[cfg(any(context = "generic-blackpill-f401rc"))]
+ariel_os::hal::define_peripherals!(Peripherals {
+    i2c_sda: PB9,
+    i2c_scl: PB8,
+});
+
 #[cfg(context = "st-nucleo-g431rb")]
 pub type SensorI2c = i2c::controller::I2C1;
 #[cfg(context = "st-nucleo-g431rb")]
