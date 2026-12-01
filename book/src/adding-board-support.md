@@ -9,6 +9,19 @@ Feel free to report anything that is unclear or missing!
 > This guide requires working on your own copy of Ariel OS.
 > You may want to fork the repository to easily upstream your changes later.
 
+## Picking the Board's Name
+
+In documentation and other texts, the board should be referred to using the manufacturer name encoded as closely as allowed by Unicode.
+
+For file names (especially [SBD files](#creating-an-sbd-file)) and laze builders, the conventions to follow for the board name are based on [RIOT OS's RDM0003][riot-os-rdm0003].
+In particular:
+
+- When the manufacturer is clearly identified, the board name must be prefixed with the manufacturer name, unless the board name itself already comprises a prefix that is unique to the manufacturer.
+- The board name should generally follow the manufacturer's name for the board: spaces (or groups of other characters that are neither numbers or letters) are replaced with dashes.
+- Variant and version markers relevant to software should be included: in particular, differences in memory sizes should appear in the board name.
+  Each variant and version therefore results in a different board name and [SBD file](#creating-an-sbd-file).
+- The board name's letters must be lowercase.
+
 ## Checklist
 
 - Ensure that the chip [is supported][chip-support-list]; if the chip is not supported, see the page about [adding support for an MCU][adding-mcu-support-book] to add support for it.
@@ -80,3 +93,4 @@ sbd-gen generate-ariel boards -o src/ariel-os-boards --mode update
 [i2c-pull-up-resistors-book]: ./i2c.md#configuring-other-settings
 [chip-support-list]: ./chips/index.md
 [adding-mcu-support-book]: ./adding-mcu-support.md
+[riot-os-rdm0003]: https://github.com/RIOT-OS/RIOT/blob/066ffa11188cdc9ced3095d4f5c8b8dfe481d926/doc/memos/rdm0003.md
