@@ -1115,9 +1115,9 @@ chips:
       debug_channel: supported
       ethernet_over_usb: supported
       hwrng: not_available
-      i2c_controller: needs_testing
+      i2c_controller: supported
       spi_main: needs_testing
-      uart: needs_testing
+      uart: supported
       logging: supported
       storage:
         status: not_currently_supported

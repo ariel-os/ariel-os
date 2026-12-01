@@ -316,6 +316,12 @@ define_uart_drivers!(
    USART2 => USART2,
    USART6 => USART6,
 );
+#[cfg(context = "stm32f411ce")]
+define_uart_drivers!(
+   USART1 => USART1,
+   USART2 => USART2,
+   USART6 => USART6,
+);
 #[cfg(context = "stm32g431rb")]
 define_uart_drivers!(
    LPUART1 => LPUART1,
@@ -435,6 +441,11 @@ pub fn init(peripherals: &mut crate::OptionalPeripherals) {
             let _ = peripherals.USART6.take().unwrap();
         }
         context = "stm32f411re" => {
+            let _ = peripherals.USART1.take().unwrap();
+            let _ = peripherals.USART2.take().unwrap();
+            let _ = peripherals.USART6.take().unwrap();
+        }
+        context = "stm32f411ce" => {
             let _ = peripherals.USART1.take().unwrap();
             let _ = peripherals.USART2.take().unwrap();
             let _ = peripherals.USART6.take().unwrap();
