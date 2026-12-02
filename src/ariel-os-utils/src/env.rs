@@ -3,6 +3,7 @@ pub use {const_panic, const_str};
 macro_rules! define_env_with_default_macro {
     ($macro_name:ident, $output_type:ident, $output_type_name:literal) => {
         #[doc = concat!("Reads ",$output_type_name," at compile time from the given environment variable, with a default. \n")]
+        /// Values prefixed by "0x" will be parsed as hexadecimal (removing the prefix).
         /// - The `$default` parameter allows to provide a fallback value for when the environment variable
         ///   is not found.
         /// - The `$doc` parameter allows to provide a documentation string for this tunable (see
@@ -21,6 +22,10 @@ macro_rules! define_env_with_default_macro {
                 const {
                     if let Some(str_value) = option_env!($env_var) {
                         if let Ok(value) = $output_type::from_str_radix(str_value, 10) {
+                            value
+                        } else if let Some(stripped) = $crate::const_str::strip_prefix!(str_value, "0x")
+                            && let Ok(value) = $output_type::from_str_radix(stripped, 16)
+                        {
                             value
                         } else {
                             $crate::env::const_panic::concat_panic!(
@@ -153,6 +158,11 @@ macro_rules! define_env_macro {
                 const {
                     if let Some(str_value) = option_env!($env_var) {
                         if let Ok(value) = $output_type::from_str_radix(str_value, 10) {
+                            value
+                        } else if let Some(stripped) =
+                            $crate::const_str::strip_prefix!(str_value, "0x")
+                            && let Ok(value) = $output_type::from_str_radix(stripped, 16)
+                        {
                             value
                         } else {
                             $crate::env::const_panic::concat_panic!(
