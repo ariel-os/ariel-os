@@ -64,7 +64,7 @@ laze build -b <builder>
 ```
 
 In simple cases, when the board has only one compilation target, laze builders directly correspond to boards.
-However a board—and even a chip—can also have multiple laze builders, e.g., when a board comprises multiple MCUs, or when an MCU contains multiple cores with separate flash memories.
+However a board—and even a chip—can also have multiple laze builders, e.g., when a board comprises multiple MCUs, or when an MCU contains multiple cores with separate non-volatile memories.
 
 ## Out-of-tree applications
 
