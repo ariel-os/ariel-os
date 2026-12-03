@@ -279,6 +279,28 @@ fn default() -> embassy_stm32::rcc::Config {
         });
     }
 
+    #[cfg(context = "stm32f103c8")]
+    {
+        use embassy_stm32::rcc::*;
+
+        rcc.hse = Some(Hse {
+            freq: embassy_stm32::time::Hertz(8_000_000),
+            mode: HseMode::Oscillator,
+        });
+
+        rcc.pll = Some(Pll {
+            src: PllSource::HSE,
+            prediv: PllPreDiv::DIV1,
+            mul: PllMul::MUL9,
+        });
+
+        rcc.sys = Sysclk::PLL1_P;
+
+        rcc.ahb_pre = AHBPrescaler::DIV1;
+        rcc.apb1_pre = APBPrescaler::DIV2;
+        rcc.apb2_pre = APBPrescaler::DIV1;
+    }
+
     #[cfg(context = "stm32l072cz")]
     {
         use embassy_stm32::rcc::*;

@@ -96,9 +96,17 @@ ariel_os::hal::define_peripherals!(Peripherals {
     i2c_scl: PB8,
 });
 
-#[cfg(any(context = "st-b-l072z-lrwan1", context = "st-nucleo-f303re"))]
+#[cfg(any(
+    context = "st-b-l072z-lrwan1",
+    context = "st-nucleo-f303re",
+    context = "generic-bluepill-f103c8"
+))]
 pub type SensorI2c = i2c::controller::I2C1;
-#[cfg(any(context = "st-b-l072z-lrwan1", context = "st-nucleo-f303re"))]
+#[cfg(any(
+    context = "st-b-l072z-lrwan1",
+    context = "st-nucleo-f303re",
+    context = "generic-bluepill-f103c8"
+))]
 ariel_os::hal::define_peripherals!(Peripherals {
     i2c_sda: PB9,
     i2c_scl: PB8,

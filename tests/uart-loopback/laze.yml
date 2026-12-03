@@ -24,3 +24,4 @@ apps:
       - st-nucleo-wb55
       - st-nucleo-wba55
       - st-steval-mkboxpro
+      - generic-bluepill-f103c8

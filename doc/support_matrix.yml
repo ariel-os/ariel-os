@@ -1058,6 +1058,27 @@ chips:
       ble: not_available
       ethernet: not_available
 
+  stm32f103c8:
+    name: STM32F103C8
+    manufacturer: STMicroelectronics
+    support:
+      gpio: supported
+      debug_channel: supported
+      ethernet_over_usb: supported
+      hwrng: not_available
+      i2c_controller: supported
+      spi_main: needs_testing
+      uart: supported
+      logging: supported
+      storage:
+        status: not_currently_supported
+        comments:
+          - would need to allocate some flash
+      user_usb: supported
+      wifi: not_available
+      ble: not_available
+      ethernet: not_available
+
   stm32f303cb:
     name: STM32F303CB
     manufacturer: STMicroelectronics
@@ -1769,6 +1790,11 @@ builders:
     tier: "3"
     support:
 
+  generic-bluepill-f103c8:
+    chip: stm32f103c8
+    tier: "3"
+    support:
+
   st-nucleo-f303re:
     chip: stm32f303re
     tier: "2"
@@ -2117,6 +2143,11 @@ boards:
     url: https://web.archive.org/web/20241114214921/https://www.st.com/en/evaluation-tools/nucleo-f042k6.html
     builders:
       - st-nucleo-f042k6
+
+  - name: GENERIC BLEUPILL-F103C8
+    url: https://web.archive.org/web/20241114214921/https://stm32-base.org/boards/STM32F103C8T6-Blue-Pill.html
+    builders:
+      - generic-bluepill-f103c8
 
   - name: ST NUCLEO-F303RE
     url: https://web.archive.org/web/20241114214921/https://www.st.com/en/evaluation-tools/nucleo-f303re.html

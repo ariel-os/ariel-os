@@ -26,6 +26,7 @@ cfg_select! {
     context = "espressif-esp32-s3-devkitc-1" => {
     include!("espressif-esp32-s3-devkitc-1.rs"); } context =
     "espressif-esp8684-devkitc-02" => { include!("espressif-esp8684-devkitc-02.rs"); }
+    context = "generic-bluepill-f103c8" => { include!("generic-bluepill-f103c8.rs"); }
     context = "heltec-wifi-lora-32-v3" => { include!("heltec-wifi-lora-32-v3.rs"); }
     context = "makerdiary-nrf52840-mdk-usb-dongle" => {
     include!("makerdiary-nrf52840-mdk-usb-dongle.rs"); } context =

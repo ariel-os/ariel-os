@@ -62,6 +62,7 @@ ariel:
     - stm32f303cb
     - stm32f303re
     - stm32f042k6
+    - stm32f103c8
     - stm32f401re
     - stm32f411re
     - stm32g431rb

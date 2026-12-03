@@ -206,14 +206,17 @@ macro_rules! define_uart_drivers {
                 /// Returns [`ConfigError::ConfigurationNotSupported`] when the requested configuration
                 /// cannot be applied to the peripheral.
                 #[expect(clippy::new_ret_no_self)]
-                pub fn new<RX: RxPin<peripherals::$peripheral>, TX: TxPin<peripherals::$peripheral>>(
+                pub fn new<A, RX, TX>(
                     rx_pin: impl $crate::IntoPeripheral<'d, RX>,
                     tx_pin: impl $crate::IntoPeripheral<'d, TX>,
                     rx_buf: &'d mut [u8],
                     tx_buf: &'d mut [u8],
                     config: Config,
-                ) -> Result<Uart<'d>, ConfigError> {
-
+                ) -> Result<Uart<'d>, ConfigError>
+                where
+                    RX: RxPin<peripherals::$peripheral, A>,
+                    TX: TxPin<peripherals::$peripheral, A>,
+                {
                     let mut uart_config = embassy_stm32::usart::Config::default();
                     uart_config.baudrate = Baudrate::from(config.baudrate).into();
                     uart_config.data_bits = from_databits(config.data_bits).into();
@@ -289,6 +292,12 @@ define_uart_drivers!(
 define_uart_drivers!(
    USART1 => USART1,
    USART2 => USART2,
+);
+#[cfg(context = "stm32f103c8")]
+define_uart_drivers!(
+   USART1 => USART1,
+   USART2 => USART2,
+   USART3 => USART3,
 );
 #[cfg(context = "stm32f303cb")]
 define_uart_drivers!(
@@ -416,6 +425,11 @@ pub fn init(peripherals: &mut crate::OptionalPeripherals) {
         context = "stm32f042k6" => {
             let _ = peripherals.USART1.take().unwrap();
             let _ = peripherals.USART2.take().unwrap();
+        }
+        context = "stm32f103c8" => {
+            let _ = peripherals.USART1.take().unwrap();
+            let _ = peripherals.USART2.take().unwrap();
+            let _ = peripherals.USART3.take().unwrap();
         }
         context = "stm32f303cb" => {
             let _ = peripherals.USART1.take().unwrap();

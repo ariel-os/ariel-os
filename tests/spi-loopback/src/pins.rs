@@ -148,6 +148,17 @@ ariel_os::hal::define_peripherals!(Peripherals {
     spi_cs: PB6,
 });
 
+// Pins A6 and A7 of the board
+#[cfg(any(context = "generic-bluepill-f103c8"))]
+pub type SensorSpi = spi::main::SPI1;
+#[cfg(any(context = "generic-bluepill-f103c8"))]
+ariel_os::hal::define_peripherals!(Peripherals {
+    spi_sck: PA5,
+    spi_miso: PA6,
+    spi_mosi: PA7,
+    spi_cs: PB6,
+});
+
 // Side SPI of Arduino v3 connector
 #[cfg(any(context = "stm32f401re", context = "stm32f411re"))]
 pub type SensorSpi = spi::main::SPI1;

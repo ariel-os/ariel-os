@@ -100,6 +100,15 @@ ariel_os::hal::define_peripherals!(Peripherals {
     uart_tx: PA9,
 });
 
+// Pins A10 and A9 of the board
+#[cfg(context = "generic-bluepill-f103c8")]
+pub type TestUart<'a> = uart::USART1<'a>;
+#[cfg(context = "generic-bluepill-f103c8")]
+ariel_os::hal::define_peripherals!(Peripherals {
+    uart_rx: PA10,
+    uart_tx: PA9,
+});
+
 // Side UART of Arduino v3 connector
 #[cfg(context = "st-nucleo-f303re")]
 pub type TestUart<'a> = uart::USART1<'a>;
