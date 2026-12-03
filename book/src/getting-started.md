@@ -110,7 +110,7 @@ laze -C examples/hello-world build -b nrf52840dk run
 ```
 
 <details>
-    <summary>(This might fail if the flash is locked, click here for unlocking instructions.)</summary>
+    <summary>(This might fail if the non-volatile memory is locked, click here for unlocking instructions.)</summary>
 This might fail due to a locked chip, e.g., on most nRF52840-DK boards that are fresh from the factory.
 In that case, the above command throws an error that ends with something like this:
 
