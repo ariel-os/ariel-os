@@ -1,5 +1,4 @@
 use embassy_executor::Spawner;
-use embassy_nrf::peripherals;
 
 use nrf_sdc::{
     self as sdc, SoftdeviceController,
@@ -11,7 +10,7 @@ use static_cell::StaticCell;
 use ariel_os_embassy_common::ble::MTU;
 use ariel_os_log::debug;
 
-use crate::{irqs::Irqs, peripheral::Peri};
+use crate::irqs::Irqs;
 
 pub type BleController = SoftdeviceController<'static>;
 
@@ -59,112 +58,71 @@ const L2CAP_TXQ: u8 = 3;
 // Size of the RX buffer (number of packets), minimum is 1, SoftDevice default is 2 (SDC_DEFAULT_RX_PACKET_COUNT).
 const L2CAP_RXQ: u8 = 2;
 
+/// Take BLE peripherals.
+///
+/// # Panics
+///
+/// When a peripheral was already taken.
 #[cfg(context = "nrf52")]
-pub struct Peripherals {
-    pub ppi_ch17: Peri<'static, peripherals::PPI_CH17>,
-    pub ppi_ch18: Peri<'static, peripherals::PPI_CH18>,
-    pub ppi_ch20: Peri<'static, peripherals::PPI_CH20>,
-    pub ppi_ch21: Peri<'static, peripherals::PPI_CH21>,
-    pub ppi_ch22: Peri<'static, peripherals::PPI_CH22>,
-    pub ppi_ch23: Peri<'static, peripherals::PPI_CH23>,
-    pub ppi_ch24: Peri<'static, peripherals::PPI_CH24>,
-    pub ppi_ch25: Peri<'static, peripherals::PPI_CH25>,
-    pub ppi_ch26: Peri<'static, peripherals::PPI_CH26>,
-    pub ppi_ch27: Peri<'static, peripherals::PPI_CH27>,
-    pub ppi_ch28: Peri<'static, peripherals::PPI_CH28>,
-    pub ppi_ch29: Peri<'static, peripherals::PPI_CH29>,
-
-    pub rtc0: Peri<'static, peripherals::RTC0>,
-    pub timer0: Peri<'static, peripherals::TIMER0>,
-    pub temp: Peri<'static, peripherals::TEMP>,
-    pub ppi_ch19: Peri<'static, peripherals::PPI_CH19>,
-    pub ppi_ch30: Peri<'static, peripherals::PPI_CH30>,
-    pub ppi_ch31: Peri<'static, peripherals::PPI_CH31>,
+fn take_peripherals<'a>(
+    peripherals: &mut crate::OptionalPeripherals,
+) -> (mpsl::Peripherals<'a>, sdc::Peripherals<'a>) {
+    let mpsl_p = mpsl::Peripherals::new(
+        peripherals.RTC0.take().unwrap(),
+        peripherals.TIMER0.take().unwrap(),
+        peripherals.TEMP.take().unwrap(),
+        peripherals.PPI_CH19.take().unwrap(),
+        peripherals.PPI_CH30.take().unwrap(),
+        peripherals.PPI_CH31.take().unwrap(),
+    );
+    let sdc_p = sdc::Peripherals::new(
+        peripherals.PPI_CH17.take().unwrap(),
+        peripherals.PPI_CH18.take().unwrap(),
+        peripherals.PPI_CH20.take().unwrap(),
+        peripherals.PPI_CH21.take().unwrap(),
+        peripherals.PPI_CH22.take().unwrap(),
+        peripherals.PPI_CH23.take().unwrap(),
+        peripherals.PPI_CH24.take().unwrap(),
+        peripherals.PPI_CH25.take().unwrap(),
+        peripherals.PPI_CH26.take().unwrap(),
+        peripherals.PPI_CH27.take().unwrap(),
+        peripherals.PPI_CH28.take().unwrap(),
+        peripherals.PPI_CH29.take().unwrap(),
+    );
+    (mpsl_p, sdc_p)
 }
 
-#[cfg(context = "nrf52")]
-impl Peripherals {
-    /// Reserves the necessary peripherals for the BLE stack.
-    ///
-    /// # Panics
-    /// Panics if any of the required peripherals are not available.
-    #[must_use]
-    pub fn new(peripherals: &mut crate::OptionalPeripherals) -> Self {
-        Self {
-            ppi_ch17: peripherals.PPI_CH17.take().unwrap(),
-            ppi_ch18: peripherals.PPI_CH18.take().unwrap(),
-            ppi_ch20: peripherals.PPI_CH20.take().unwrap(),
-            ppi_ch21: peripherals.PPI_CH21.take().unwrap(),
-            ppi_ch22: peripherals.PPI_CH22.take().unwrap(),
-            ppi_ch23: peripherals.PPI_CH23.take().unwrap(),
-            ppi_ch24: peripherals.PPI_CH24.take().unwrap(),
-            ppi_ch25: peripherals.PPI_CH25.take().unwrap(),
-            ppi_ch26: peripherals.PPI_CH26.take().unwrap(),
-            ppi_ch27: peripherals.PPI_CH27.take().unwrap(),
-            ppi_ch28: peripherals.PPI_CH28.take().unwrap(),
-            ppi_ch29: peripherals.PPI_CH29.take().unwrap(),
-
-            rtc0: peripherals.RTC0.take().unwrap(),
-            timer0: peripherals.TIMER0.take().unwrap(),
-            temp: peripherals.TEMP.take().unwrap(),
-            ppi_ch19: peripherals.PPI_CH19.take().unwrap(),
-            ppi_ch30: peripherals.PPI_CH30.take().unwrap(),
-            ppi_ch31: peripherals.PPI_CH31.take().unwrap(),
-        }
-    }
-}
-
+/// Take BLE peripherals.
+///
+/// # Panics
+///
+/// When a peripheral was already taken.
 #[cfg(context = "nrf53")]
-pub struct Peripherals {
-    pub ppi_ch3: Peri<'static, peripherals::PPI_CH3>,
-    pub ppi_ch4: Peri<'static, peripherals::PPI_CH4>,
-    pub ppi_ch5: Peri<'static, peripherals::PPI_CH5>,
-    pub ppi_ch6: Peri<'static, peripherals::PPI_CH6>,
-    pub ppi_ch7: Peri<'static, peripherals::PPI_CH7>,
-    pub ppi_ch8: Peri<'static, peripherals::PPI_CH8>,
-    pub ppi_ch9: Peri<'static, peripherals::PPI_CH9>,
-    pub ppi_ch10: Peri<'static, peripherals::PPI_CH10>,
-    pub ppi_ch11: Peri<'static, peripherals::PPI_CH11>,
-    pub ppi_ch12: Peri<'static, peripherals::PPI_CH12>,
-
-    pub rtc0: Peri<'static, peripherals::RTC0>,
-    pub timer0: Peri<'static, peripherals::TIMER0>,
-    pub timer1: Peri<'static, peripherals::TIMER1>,
-    pub temp: Peri<'static, peripherals::TEMP>,
-    pub ppi_ch0: Peri<'static, peripherals::PPI_CH0>,
-    pub ppi_ch1: Peri<'static, peripherals::PPI_CH1>,
-    pub ppi_ch2: Peri<'static, peripherals::PPI_CH2>,
-}
-
-#[cfg(context = "nrf53")]
-impl Peripherals {
-    /// Reserves the necessary peripherals for the BLE stack.
-    ///
-    /// # Panics
-    /// Panics if any of the required peripherals are not available.
-    #[must_use]
-    pub fn new(peripherals: &mut crate::OptionalPeripherals) -> Self {
-        Self {
-            ppi_ch3: peripherals.PPI_CH3.take().unwrap(),
-            ppi_ch4: peripherals.PPI_CH4.take().unwrap(),
-            ppi_ch5: peripherals.PPI_CH5.take().unwrap(),
-            ppi_ch6: peripherals.PPI_CH6.take().unwrap(),
-            ppi_ch7: peripherals.PPI_CH7.take().unwrap(),
-            ppi_ch8: peripherals.PPI_CH8.take().unwrap(),
-            ppi_ch9: peripherals.PPI_CH9.take().unwrap(),
-            ppi_ch10: peripherals.PPI_CH10.take().unwrap(),
-            ppi_ch11: peripherals.PPI_CH11.take().unwrap(),
-            ppi_ch12: peripherals.PPI_CH12.take().unwrap(),
-
-            rtc0: peripherals.RTC0.take().unwrap(),
-            timer0: peripherals.TIMER0.take().unwrap(),
-            timer1: peripherals.TIMER1.take().unwrap(),
-            temp: peripherals.TEMP.take().unwrap(),
-            ppi_ch0: peripherals.PPI_CH0.take().unwrap(),
-            ppi_ch1: peripherals.PPI_CH1.take().unwrap(),
-            ppi_ch2: peripherals.PPI_CH2.take().unwrap(),
-        }
-    }
+fn take_peripherals<'a>(
+    peripherals: &mut crate::OptionalPeripherals,
+) -> (mpsl::Peripherals<'a>, sdc::Peripherals<'a>) {
+    let mpsl_p = mpsl::Peripherals::new(
+        peripherals.RTC0.take().unwrap(),
+        peripherals.TIMER0.take().unwrap(),
+        peripherals.TIMER1.take().unwrap(),
+        peripherals.TEMP.take().unwrap(),
+        peripherals.PPI_CH0.take().unwrap(),
+        peripherals.PPI_CH1.take().unwrap(),
+        peripherals.PPI_CH2.take().unwrap(),
+    );
+    let sdc_p = sdc::Peripherals::new(
+        peripherals.PPI_CH3.take().unwrap(),
+        peripherals.PPI_CH4.take().unwrap(),
+        peripherals.PPI_CH5.take().unwrap(),
+        peripherals.PPI_CH6.take().unwrap(),
+        peripherals.PPI_CH7.take().unwrap(),
+        peripherals.PPI_CH8.take().unwrap(),
+        peripherals.PPI_CH9.take().unwrap(),
+        peripherals.PPI_CH10.take().unwrap(),
+        peripherals.PPI_CH11.take().unwrap(),
+        peripherals.PPI_CH12.take().unwrap(),
+    );
+    (mpsl_p, sdc_p)
 }
 
 /// Configures and initializes the nRF BLE driver.
@@ -175,16 +133,9 @@ pub fn build_controller(
     peripherals: &mut crate::OptionalPeripherals,
     spawner: Spawner,
 ) -> BleController {
-    let p = Peripherals::new(peripherals);
-
     debug!("Initializing nRF BLE driver");
-    #[cfg(context = "nrf52")]
-    let mpsl_p =
-        mpsl::Peripherals::new(p.rtc0, p.timer0, p.temp, p.ppi_ch19, p.ppi_ch30, p.ppi_ch31);
-    #[cfg(context = "nrf53")]
-    let mpsl_p = mpsl::Peripherals::new(
-        p.rtc0, p.timer0, p.timer1, p.temp, p.ppi_ch0, p.ppi_ch1, p.ppi_ch2,
-    );
+    let (mpsl_p, sdc_p) = take_peripherals(peripherals);
+
     #[allow(clippy::cast_possible_truncation)]
     let lfclk_cfg = mpsl::raw::mpsl_clock_lfclk_cfg_t {
         source: mpsl::raw::MPSL_CLOCK_LF_SRC_RC as u8,
@@ -200,17 +151,6 @@ pub fn build_controller(
     spawner.spawn(mpsl_task(mpsl).unwrap());
 
     let rng = RNG.init(ariel_os_random::crypto_rng_send());
-
-    #[cfg(context = "nrf52")]
-    let sdc_p = sdc::Peripherals::new(
-        p.ppi_ch17, p.ppi_ch18, p.ppi_ch20, p.ppi_ch21, p.ppi_ch22, p.ppi_ch23, p.ppi_ch24,
-        p.ppi_ch25, p.ppi_ch26, p.ppi_ch27, p.ppi_ch28, p.ppi_ch29,
-    );
-    #[cfg(context = "nrf53")]
-    let sdc_p = sdc::Peripherals::new(
-        p.ppi_ch3, p.ppi_ch4, p.ppi_ch5, p.ppi_ch6, p.ppi_ch7, p.ppi_ch8, p.ppi_ch9, p.ppi_ch10,
-        p.ppi_ch11, p.ppi_ch12,
-    );
 
     let sdc_mem = SDC_MEM.init(sdc::Mem::new());
 
