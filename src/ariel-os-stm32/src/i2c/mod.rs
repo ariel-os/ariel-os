@@ -28,7 +28,11 @@ pub fn init(peripherals: &mut crate::OptionalPeripherals) {
         context = "stm32f303re" => {
             take_all_i2c_peripherals!(I2C1, I2C2, I2C3);
         }
-        any(context = "stm32f401re", context = "stm32f411re") => {
+        any(
+            context = "stm32f401re",
+            context = "stm32f411re",
+            context = "stm32f411ce"
+        ) => {
             take_all_i2c_peripherals!(I2C1, I2C2, I2C3);
         }
         context = "stm32g431rb" => {

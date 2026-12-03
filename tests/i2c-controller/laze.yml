@@ -20,3 +20,4 @@ apps:
       - st-nucleo-h755zi-q
       - st-nucleo-wb55
       - stm32u083c-dk
+      - weactstudio-blackpill-v3_1

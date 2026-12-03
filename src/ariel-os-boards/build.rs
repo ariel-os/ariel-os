@@ -109,4 +109,7 @@ pub fn main() {
     println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"waveshare-esp32-s3-matrix\"))"
     );
+    println!(
+        "cargo::rustc-check-cfg=cfg(context, values(\"weactstudio-blackpill-v3_1\"))"
+    );
 }

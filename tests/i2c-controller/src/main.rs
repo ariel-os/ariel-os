@@ -28,6 +28,10 @@ cfg_select! {
         // STTS22H
         const TARGET_I2C_ADDR: u8 = 0x3f;
     }
+    context = "weactstudio-blackpill-v3_1" => {
+        // MPU6050 (AD0 = LOW)
+        const TARGET_I2C_ADDR: u8 = 0x68;
+    }
     _ => {
         const TARGET_I2C_ADDR: u8 = 0x19;
     }
@@ -41,6 +45,9 @@ cfg_select! {
     context = "stm32u083c-dk" => {
         const WHO_AM_I_REG_ADDR: u8 = 0x01;
     }
+    context = "weactstudio-blackpill-v3_1" => {
+        const WHO_AM_I_REG_ADDR: u8 = 0x75;
+    }
     _ => {
         const WHO_AM_I_REG_ADDR: u8 = 0x0f;
     }
@@ -52,6 +59,9 @@ cfg_select! {
     }
     context = "stm32u083c-dk" => {
         const DEVICE_ID: u8 = 0xa0;
+    }
+    context = "weactstudio-blackpill-v3_1" => {
+        const DEVICE_ID: u8 = 0x68;
     }
     _ => {
         const DEVICE_ID: u8 = 0x33;

@@ -72,5 +72,6 @@ cfg_select! {
     include!("ulanzi-tc001.rs"); } context = "unihiker-k10" => {
     include!("unihiker-k10.rs"); } context = "waveshare-esp32-s3-eth" => {
     include!("waveshare-esp32-s3-eth.rs"); } context = "waveshare-esp32-s3-matrix" => {
-    include!("waveshare-esp32-s3-matrix.rs"); } _ => {}
+    include!("waveshare-esp32-s3-matrix.rs"); } context = "weactstudio-blackpill-v3_1" =>
+    { include!("weactstudio-blackpill-v3_1.rs"); } _ => {}
 }

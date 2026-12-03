@@ -470,3 +470,12 @@ builders:
   provides:
   - has_usb_cdc_acm_port
   - has_usb_device_port
+- name: weactstudio-blackpill-v3_1
+  parent: stm32f411ce
+  provides:
+  - has_buttons
+  - has_leds
+  - has_usb_device_port
+  env:
+    CARGO_ENV:
+    - CONFIG_VBUS_DETECTION=false
