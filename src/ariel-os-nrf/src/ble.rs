@@ -52,6 +52,8 @@ const SDC_MEM_SIZE: usize = 4768;
 const SDC_MEM_SIZE: usize = 4904;
 #[cfg(all(context = "nrf53", feature = "ble-peripheral", feature = "ble-central"))]
 const SDC_MEM_SIZE: usize = 6080;
+#[cfg(context = "nrf54l")]
+const SDC_MEM_SIZE: usize = 4720;
 
 // Size of the TX buffer (number of packets), minimum is 1, SoftDevice default is 3 (SDC_DEFAULT_TX_PACKET_COUNT).
 const L2CAP_TXQ: u8 = 3;
@@ -125,6 +127,53 @@ fn take_peripherals<'a>(
     (mpsl_p, sdc_p)
 }
 
+/// Take BLE peripherals.
+///
+/// # Panics
+///
+/// When a peripheral was already taken.
+#[cfg(context = "nrf54l")]
+fn take_peripherals<'a>(
+    peripherals: &mut crate::OptionalPeripherals,
+) -> (mpsl::Peripherals<'a>, sdc::Peripherals<'a>) {
+    let mpsl_p = mpsl::Peripherals::new(
+        peripherals.GRTC_CH7.take().unwrap(),
+        peripherals.GRTC_CH8.take().unwrap(),
+        peripherals.GRTC_CH9.take().unwrap(),
+        peripherals.GRTC_CH10.take().unwrap(),
+        peripherals.GRTC_CH11.take().unwrap(),
+        peripherals.TIMER10.take().unwrap(),
+        peripherals.TIMER20.take().unwrap(),
+        peripherals.TEMP.take().unwrap(),
+        peripherals.PPI10_CH0.take().unwrap(),
+        peripherals.PPI20_CH1.take().unwrap(),
+        peripherals.PPIB11_CH0.take().unwrap(),
+        peripherals.PPIB21_CH0.take().unwrap(),
+    );
+    let sdc_p = sdc::Peripherals::new(
+        peripherals.PPI00_CH1.take().unwrap(),
+        peripherals.PPI00_CH3.take().unwrap(),
+        peripherals.PPI10_CH1.take().unwrap(),
+        peripherals.PPI10_CH2.take().unwrap(),
+        peripherals.PPI10_CH3.take().unwrap(),
+        peripherals.PPI10_CH4.take().unwrap(),
+        peripherals.PPI10_CH5.take().unwrap(),
+        peripherals.PPI10_CH6.take().unwrap(),
+        peripherals.PPI10_CH7.take().unwrap(),
+        peripherals.PPI10_CH8.take().unwrap(),
+        peripherals.PPI10_CH9.take().unwrap(),
+        peripherals.PPI10_CH10.take().unwrap(),
+        peripherals.PPI10_CH11.take().unwrap(),
+        peripherals.PPIB00_CH1.take().unwrap(),
+        peripherals.PPIB00_CH2.take().unwrap(),
+        peripherals.PPIB00_CH3.take().unwrap(),
+        peripherals.PPIB10_CH1.take().unwrap(),
+        peripherals.PPIB10_CH2.take().unwrap(),
+        peripherals.PPIB10_CH3.take().unwrap(),
+    );
+    (mpsl_p, sdc_p)
+}
+
 /// Configures and initializes the nRF BLE driver.
 ///
 /// # Panics
@@ -144,6 +193,7 @@ pub fn build_controller(
         accuracy_ppm: mpsl::raw::MPSL_DEFAULT_CLOCK_ACCURACY_PPM as u16,
         skip_wait_lfclk_started: mpsl::raw::MPSL_DEFAULT_SKIP_WAIT_LFCLK_STARTED != 0,
     };
+
     let mpsl = MPSL.init(
         mpsl::MultiprotocolServiceLayer::new(mpsl_p, Irqs, lfclk_cfg)
             .expect("Failed to initialize MPSL"),

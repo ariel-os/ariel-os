@@ -337,6 +337,7 @@ contexts:
       - cortex-m33f
     provides:
       - has_hwrng
+      - has_ble_nrf
     env:
       PROBE_RS_CHIP: nrf54l15
       CHIP_NVM_SIZE_BYTES: "$(1524 * 1024)"
@@ -2108,8 +2109,7 @@ modules:
           - ariel-os/coap-server-config-demokeys
 
   - name: coap-server-resource-identity
-    help:
-      Configure the CoAP server to provide an `/id` resource.
+    help: Configure the CoAP server to provide an `/id` resource.
     selects:
       - coap
     env:
@@ -2340,7 +2340,7 @@ modules:
   # Ordered by priority.
   # Currently the logging transports are mutually exclusive.
   - name: logging-transport-default
-    help: 'private: use `logging` instead'
+    help: "private: use `logging` instead"
     selects:
       - ?logging-over-stdout
       - ?logging-over-debug-channel
@@ -2474,7 +2474,7 @@ modules:
           - ariel-os/debug-uart
 
   - name: logging-facade-default
-    help: 'private: use `logging` instead'
+    help: "private: use `logging` instead"
     selects:
       - ?defmt
       - ?log
@@ -2603,7 +2603,7 @@ modules:
     env:
       global:
         # `cargo install embedded-test-std-runner`
-        CARGO_RUNNER: 'embedded-test-std-runner'
+        CARGO_RUNNER: "embedded-test-std-runner"
 
   # This helper module works around laze not supporting sth like "if context == foo then depend on bar".
   - name: esp-single-core
