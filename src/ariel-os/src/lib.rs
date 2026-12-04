@@ -97,6 +97,9 @@ pub mod device_update {
         feature = "esp-device-update" => {
             pub use ariel_os_hal::hal::bootloader::{HalDeviceUpdater, HalDeviceUpdaterBuilder};
         }
+        not(context = "ariel-os") => {
+            pub use ariel_os_hal::hal::bootloader::{HalDeviceUpdater, HalDeviceUpdaterBuilder};
+        }
         _ => {
             compile_error!("Unsupported device-update platform");
         }
