@@ -26,6 +26,7 @@ subdirs:
   - sbd-gpio
   - sensors-debug
   - storage
+  - suit-device-update
   - tcp-client
   - tcp-echo
   - testing
