@@ -83,6 +83,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c583acf993cf4245c4acb0a2cc2ab1f9cc097de73411bb6d3647ff6af2b1013d"
 
 [[package]]
+name = "anyhow"
+version = "1.0.105"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
+
+[[package]]
 name = "ariel-os"
 version = "0.6.0"
 dependencies = [
@@ -303,6 +309,7 @@ dependencies = [
  "ariel-os-esp",
  "ariel-os-native",
  "ariel-os-nrf",
+ "ariel-os-ra",
  "ariel-os-rp",
  "ariel-os-stm32",
  "bt-hci",
@@ -419,6 +426,30 @@ version = "0.6.0"
 dependencies = [
  "cortex-m",
  "esp-hal",
+]
+
+[[package]]
+name = "ariel-os-ra"
+version = "0.6.0"
+dependencies = [
+ "ariel-os-buildutils",
+ "ariel-os-embassy-common",
+ "ariel-os-log",
+ "ariel-os-random",
+ "ariel-os-rt",
+ "ariel-os-utils",
+ "cortex-m",
+ "critical-section",
+ "defmt 1.1.1",
+ "embassy-executor",
+ "embassy-hal-internal",
+ "embassy-sync 0.8.0",
+ "embassy-time-driver",
+ "embassy-time-queue-utils",
+ "embedded-hal 1.0.0",
+ "embedded-hal-async",
+ "ra-metapac",
+ "rand_core 0.9.3",
 ]
 
 [[package]]
@@ -5433,6 +5464,21 @@ name = "r-efi"
 version = "5.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "74765f6d916ee2faa39bc8e68e4f3ed8949b48cccdac59983d287a7cb71ce9c5"
+
+[[package]]
+name = "ra-metapac"
+version = "0.3.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a0f29455ebbd7870aeda3fb1f0847527bb816d1ff02d92a4ad60fb5447c855a2"
+dependencies = [
+ "anyhow",
+ "cortex-m",
+ "cortex-m-rt",
+ "critical-section",
+ "document-features",
+ "indexmap",
+ "regex",
+]
 
 [[package]]
 name = "radium"
