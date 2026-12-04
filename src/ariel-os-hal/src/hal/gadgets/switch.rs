@@ -24,8 +24,8 @@ impl SwitchPin {
     #[must_use]
     pub fn new<P: HalInputPin + 'static>(
         pin: impl IntoPeripheral<'static, P>,
-        active: Level,
         pull: Pull,
+        active: Level,
     ) -> Self {
         Self::builder(pin, pull, active).build()
     }
@@ -158,61 +158,48 @@ impl<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> SwitchPinBuilder<T
 }
 
 // Used in the board package.
-#[cfg(feature = "external-interrupts")]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! impl_switch_inner {
-    ($inner:ident) => {
-        /// Returns whether the pin is active.
-        pub fn is_active(&self) -> bool {
-            self.$inner.is_active()
+#[cfg(feature = "external-interrupts")]
+macro_rules! impl_into_switch {
+    ($name:ty) => {
+        impl From<$name> for $crate::hal::switch::SwitchPin {
+            fn from(value: $name) -> Self {
+                $crate::hal::switch::SwitchPin::new(
+                    value.pin,
+                    value.pull,
+                    value.active,
+                )
+            }
         }
 
-        /// Returns whether the pin is inactive.
-        #[must_use]
-        pub fn is_inactive(&self) -> bool {
-            self.$inner.is_inactive()
+        impl From<$name> for $crate::hal::switch::IntEnabledSwitchPin {
+            fn from(value: $name) -> Self {
+                $crate::hal::switch::SwitchPin::builder(
+                    value.pin,
+                    value.pull,
+                    value.active,
+                ).build_with_interrupt().unwrap()
+            }
         }
 
-        /// Asynchronously wait for the pin to be active.
-        /// Returns immediately if the pin is active.
-        pub fn wait_for_active(&mut self) -> impl Future<Output = ()> {
-            self.$inner.wait_for_active()
-        }
-
-        /// Asynchronously wait for the pin to be inactive.
-        /// Returns immediately if the pin is inactive.
-        pub fn wait_for_inactive(&mut self) -> impl Future<Output = ()> {
-            self.$inner.wait_for_inactive()
-        }
-
-        /// Asynchronously waits for the input level to transition from inactive to active.
-        pub fn wait_for_activation_edge(&mut self) -> impl Future<Output = ()> {
-            self.$inner.wait_for_activation_edge()
-        }
-
-        /// Asynchronously waits for the input level to transition from active to inactive.
-        pub fn wait_for_deactivation_edge(&mut self) -> impl Future<Output = ()> {
-            self.$inner.wait_for_deactivation_edge()
-        }
     };
 }
 
 // Used in the board package.
-#[cfg(not(feature = "external-interrupts"))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! impl_switch_inner {
-    ($inner:ident) => {
-        /// Returns whether the pin is active.
-        pub fn is_active(&self) -> bool {
-            self.$inner.is_active()
-        }
-
-        /// Returns whether the pin is inactive.
-        #[must_use]
-        pub fn is_inactive(&self) -> bool {
-            self.$inner.is_inactive()
+#[cfg(not(feature = "external-interrupts"))]
+macro_rules! impl_into_switch {
+    ($name:ty) => {
+        impl From<$name> for $crate::hal::switch::SwitchPin {
+            fn from(value: $name) -> Self {
+                $crate::hal::switch::SwitchPin::new(
+                    value.pin,
+                    value.pull,
+                    value.active,
+                )
+            }
         }
     };
 }

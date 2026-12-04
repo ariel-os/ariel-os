@@ -54,26 +54,18 @@ impl Led {
 // Used in the board package.
 #[doc(hidden)]
 #[macro_export]
-macro_rules! impl_led_inner {
-    ($color:ident) => {
-        /// Turns the LED on.
-        pub fn turn_on(&mut self) {
-            self.$color.turn_on()
-        }
-
-        /// Turns the LED off.
-        pub fn turn_off(&mut self) {
-            self.$color.turn_off()
-        }
-
-        /// Toggles the LED.
-        pub fn toggle(&mut self) {
-            self.$color.toggle()
-        }
-
-        /// Returns the underlying output, consuming the type.
-        pub fn into_output(self) -> $crate::gpio::Output<'static> {
-            self.$color.into_output()
+macro_rules! impl_into_led {
+    ($name:ty) => {
+        impl From<$name> for $crate::hal::led::Led {
+            fn from(value: $name) -> Self {
+                Self::new(
+                    $crate::gpio::Output::new(
+                        value.pin,
+                        !value.active,
+                    ),
+                    value.active
+                )
+            }
         }
     };
 }

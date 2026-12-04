@@ -355,14 +355,6 @@ macro_rules! define_switches {
         $(
             $crate::define_switch!{ name: $tname, pins:[$(pin: $pin, pull: $pull, active: $active,)+], aliases : [$($alias,)*] }
         )*
-
-        $crate::define_peripherals!(SwitchPeripherals{
-            $(
-                $(
-                   $fname : $pin,
-                )+
-            )*
-        });
     };
 }
 
@@ -428,14 +420,19 @@ macro_rules! define_button {
 /// if the `"external-interrupts"` feature is enabled then the inputs will be [`IntEnabledInput`](crate::gpio::IntEnabledInput)
 /// instead. The individual [`SwitchPin`](crate::hal::switch::SwitchPin)s, and the struct `name` itself in case of
 /// single pin switched, will implement `wait_for_X` async methods using the interrupts.
-#[cfg(feature = "external-interrupts")]
 #[macro_export]
 macro_rules! define_switch {
     (name: $name:ident, pins: [pin : $pin:ident, pull : $pull:ident, active : $active:ident,], aliases : [$($alias:ident,)*]) => {
 
+        // This only packages the basic components and doesn't use higher-level structs.
+        // This is because doing so would require either naming the `<T,P>` generics of
+        // `SwitchPinBuilder` which is impossible/very cumbersome or using `SwitchPin` which
+        // cannot easily be turned into a `IntEnabledSwitchPin`.
         #[allow(nonstandard_style)]
-        pub struct $name{
-            inner: $crate::hal::switch::IntEnabledSwitchPin,
+        pub struct $name {
+            pin: $crate::__peripheral_ty!($pin),
+            pull: $crate::gpio::Pull,
+            active: $crate::gpio::Level,
         }
 
         impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
@@ -443,24 +440,19 @@ macro_rules! define_switch {
                 use $crate::gpio::Pull::*;
                 use $crate::gpio::Level::*;
 
-                let switch_builder = $crate::hal::switch::SwitchPin::builder(
-                    self.$pin.take().unwrap(),
-                    $crate::select_pull!($pull, $active),
-                    $active,
-                );
-
-                $name{
-                    inner: switch_builder.build_with_interrupt().unwrap()
+                $name {
+                    pin: self.$pin.take().unwrap(),
+                    pull: $crate::select_pull!($pull, $active),
+                    active: $active,
                 }
             }
         }
 
-        impl $name {
-            $crate::impl_switch_inner!(inner);
+        $crate::impl_into_switch!($name);
 
-            pub fn pins(&mut self) -> (&mut $crate::hal::switch::IntEnabledSwitchPin,)
-            {
-                (&mut self.inner,)
+        impl $name {
+            pub fn into_pins(self) -> (Self,) {
+                (self,)
             }
         }
 
@@ -471,10 +463,19 @@ macro_rules! define_switch {
     };
     (name: $name:ident, pins: [$(pin: $pin:ident, pull: $pull:ident, active: $active:ident,)+], aliases: [$($alias:ident,)*]) => {
 
+        $(
+            #[allow(nonstandard_style)]
+            pub struct $pin {
+                pin: $crate::__peripheral_ty!($pin),
+                pull: $crate::gpio::Pull,
+                active: $crate::gpio::Level,
+            }
+        )+
+
         #[allow(nonstandard_style)]
         pub struct $name {
             $(
-                $pin: $crate::hal::switch::IntEnabledSwitchPin,
+                $pin: $pin,
             )+
         }
 
@@ -483,131 +484,32 @@ macro_rules! define_switch {
                 use $crate::gpio::Pull::*;
                 use $crate::gpio::Level::*;
 
-                $ (
-                    let switch_builder_$pin = $crate::hal::switch::SwitchPin::builder(
-                        self.$pin.take().unwrap(),
-                        $crate::select_pull!($pull, $active),
-                        $active,
-                    );
-                )+
-
                 $name {
                     $(
-                        $pin: switch_builder_$pin.build_with_interrupt().unwrap(),
+                        $pin: $pin {
+                            pin: self.$pin.take().unwrap(),
+                            pull: $crate::select_pull!($pull, $active),
+                            active: $active,
+                        },
                     )+
                 }
             }
         }
 
+        $(
+            $crate::impl_into_switch!($pin);
+        )+
+
         impl $name {
-            pub fn pins(&mut self) -> (
+            pub fn into_pins(self) -> (
                 $(
-                    &mut $crate::repeat!($pin, $crate::hal::switch::IntEnabledSwitchPin),
+                    $pin,
                 )+
             )
             {
                 (
                     $(
-                        &mut self.$pin,
-                    )+
-                )
-            }
-        }
-
-        $(
-            $crate::define_alias!{$name = $alias}
-        )*
-
-    };
-}
-
-/// Creates a struct of the given `name`, containing all of the [`Input`](crate::gpio::Input)
-/// that are part of the switch.
-///
-/// if the `"external-interrupts"` feature is enabled then the inputs will be [`IntEnabledInput`](crate::gpio::IntEnabledInput)
-/// instead. The individual [`SwitchPin`](crate::hal::switch::SwitchPin)s, and the struct `name` itself in case of
-/// single pin switched, will implement `wait_for_X` async methods using the interrupts.
-#[cfg(not(feature = "external-interrupts"))]
-#[macro_export]
-macro_rules! define_switch {
-    (name: $name:ident, pins: [pin : $pin:ident, pull : $pull:ident, active : $active:ident,], aliases : [$($alias:ident,)*]) => {
-
-        #[allow(nonstandard_style)]
-        pub struct $name{
-            inner: $crate::hal::switch::SwitchPin,
-        }
-
-        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
-            fn take_peripherals(&mut self) -> $name {
-                use $crate::gpio::Pull::*;
-                use $crate::gpio::Level::*;
-
-                let switch_builder = $crate::hal::switch::SwitchPin::builder(
-                    self.$pin.take().unwrap(),
-                    $crate::select_pull!($pull, $active),
-                    $active,
-                );
-
-                $name{
-                    inner: switch_builder.build()
-                }
-            }
-        }
-
-        impl $name {
-            $crate::impl_switch_inner!(inner);
-
-            pub fn pins(&mut self) -> (&mut $crate::hal::switch::SwitchPin,)
-            {
-                (&mut self.inner,)
-            }
-        }
-
-        $(
-            $crate::define_alias!{$name = $alias}
-        )*
-
-    };
-    (name: $name:ident, pins: [$(pin: $pin:ident, pull: $pull:ident, active: $active:ident,)+], aliases: [$($alias:ident,)*]) => {
-
-        #[allow(nonstandard_style)]
-        pub struct $name {
-            $(
-                $pin: $crate::hal::switch::SwitchPin,
-            )+
-        }
-
-        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
-            fn take_peripherals(&mut self) -> $name {
-                use $crate::gpio::Pull::*;
-                use $crate::gpio::Level::*;
-
-                $ (
-                    let switch_builder_$pin = $crate::hal::switch::SwitchPin::builder(
-                        self.$pin.take().unwrap(),
-                        $crate::select_pull!($pull, $active),
-                        $active,
-                    );
-                )+
-
-                $name {
-                    $(
-                        $pin: switch_builder_$pin.build(),
-                    )+
-                }
-            }
-        }
-
-        impl $name {
-            pub fn pins(&mut self) -> (
-                $(
-                    &mut $crate::repeat!($pin, $crate::hal::switch::SwitchPin),
-                )+
-            )
-            {
-                (
-                    $(
-                        &mut self.$pin,
+                        self.$pin,
                     )+
                 )
             }
@@ -641,33 +543,21 @@ macro_rules! define_led {
 
         #[allow(nonstandard_style)]
         pub struct $name {
-            $color: $crate::hal::led::Led,
+            pin: $crate::__peripheral_ty!($pin),
+            active: $crate::gpio::Level,
         }
 
         impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
             fn take_peripherals(&mut self) -> $name {
                 use $crate::gpio::Level::*;
                 $name {
-                    $color: $crate::hal::led::Led::new(
-                        $crate::gpio::Output::new(
-                            self.$pin.take().unwrap(),
-                            !$active
-                        ),
-                        $active,
-                    )
+                    pin: self.$pin.take().unwrap(),
+                    active: $active,
                 }
             }
         }
 
-        impl From<$name> for $crate::hal::led::Led {
-            fn from(led: $name) -> Self {
-                led.$color
-            }
-        }
-
-        impl $name {
-            $crate::impl_led_inner!($color);
-        }
+        $crate::impl_into_led!($name);
 
         $(
             $crate::define_alias!{$name = $alias}

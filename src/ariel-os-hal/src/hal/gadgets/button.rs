@@ -149,23 +149,22 @@ impl<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> ButtonBuilder<T, P
 #[cfg(feature = "external-interrupts")]
 macro_rules! impl_into_button {
     ($name:ty) => {
-
-        impl Into<$crate::hal::button::Button> for $name {
-            fn into(self) -> $crate::hal::button::Button {
+        impl From<$name> for $crate::hal::button::Button {
+            fn from(value: $name) -> Self {
                 $crate::hal::button::Button::new(
-                    self.pin,
-                    self.pull,
-                    self.active,
+                    value.pin,
+                    value.pull,
+                    value.active,
                 )
             }
         }
 
-        impl Into<$crate::hal::button::IntEnabledButton> for $name {
-            fn into(self) -> $crate::hal::button::IntEnabledButton {
+        impl From<$name> for $crate::hal::button::IntEnabledButton {
+            fn from(value: $name) -> Self {
                 $crate::hal::button::Button::builder(
-                    self.pin,
-                    self.pull,
-                    self.active,
+                    value.pin,
+                    value.pull,
+                    value.active,
                 ).build_with_interrupt().unwrap()
             }
         }
@@ -179,12 +178,12 @@ macro_rules! impl_into_button {
 #[cfg(not(feature = "external-interrupts"))]
 macro_rules! impl_into_button {
     ($name:ty) => {
-        impl Into<$crate::hal::button::Button> for $name {
-            fn into(self) -> $crate::hal::button::Button {
+        impl From<$name> for $crate::hal::button::Button {
+            fn from(value: $name) -> Self {
                 $crate::hal::button::Button::new(
-                    self.pin,
-                    self.pull,
-                    self.active,
+                    value.pin,
+                    value.pull,
+                    value.active,
                 )
             }
         }
