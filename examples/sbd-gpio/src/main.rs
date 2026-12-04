@@ -28,7 +28,7 @@ async fn blinky(peripherals: Peripherals) {
     let mut button: IntEnabledButton = peripherals.button.into();
 
     #[cfg(feature = "use-switches")]
-    let mut switch = peripherals.switch;
+    let mut switch: IntEnabledSwitchPin = peripherals.switch.into();
     #[cfg(feature = "use-switches")]
     {
         ariel_os::log::info!("Waiting for the switch to be active");

@@ -31,8 +31,8 @@ impl Button {
     #[must_use]
     pub fn new<P: HalInputPin + 'static>(
         pin: impl IntoPeripheral<'static, P>,
-        active: Level,
         pull: Pull,
+        active: Level,
     ) -> Self {
         Self::builder(pin, pull, active).build()
     }
@@ -142,70 +142,51 @@ impl<T: IntoPeripheral<'static, P>, P: HalInputPin + 'static> ButtonBuilder<T, P
         })
     }
 }
+
 // Used in the board package.
-#[cfg(not(feature = "external-interrupts"))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! impl_button_inner {
-    ($inner:ident) => {
-        #[must_use]
-        pub fn is_pressed(&self) -> bool {
-            self.$inner.is_pressed()
+#[cfg(feature = "external-interrupts")]
+macro_rules! impl_into_button {
+    ($name:ty) => {
+
+        impl Into<$crate::hal::button::Button> for $name {
+            fn into(self) -> $crate::hal::button::Button {
+                $crate::hal::button::Button::new(
+                    self.pin,
+                    self.pull,
+                    self.active,
+                )
+            }
         }
 
-        #[must_use]
-        pub fn is_released(&self) -> bool {
-            self.$inner.is_released()
+        impl Into<$crate::hal::button::IntEnabledButton> for $name {
+            fn into(self) -> $crate::hal::button::IntEnabledButton {
+                $crate::hal::button::Button::builder(
+                    self.pin,
+                    self.pull,
+                    self.active,
+                ).build_with_interrupt().unwrap()
+            }
         }
+
     };
 }
 
 // Used in the board package.
-#[cfg(feature = "external-interrupts")]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! impl_button_inner {
-    ($inner:ident) => {
-        /// Returns whether the push-button is currently in a pressed state.
-        #[must_use]
-        pub fn is_pressed(&self) -> bool {
-            self.$inner.is_pressed()
-        }
-
-        /// Returns whether the push-button is currently released.
-        #[must_use]
-        pub fn is_released(&self) -> bool {
-            self.$inner.is_released()
-        }
-
-        /// Waits for the push-button to be in a released state.
-        /// Returns immediately if it is already released.
-        pub fn wait_for_released(&mut self) -> impl Future<Output = ()> {
-            self.$inner.wait_for_released()
-        }
-
-        /// Waits for the push-button to be in a pressed state.
-        /// Returns immediately if it is already being pressed.
-        pub fn wait_for_pressed(&mut self) -> impl Future<Output = ()> {
-            self.$inner.wait_for_pressed()
-        }
-
-        /// Waits for the push-button to be pressed after first being released.
-        ///
-        /// # Note
-        ///
-        /// No software debouncing is done.
-        pub fn wait_for_next_press(&mut self) -> impl Future<Output = ()> {
-            self.$inner.wait_for_next_press()
-        }
-
-        /// Waits for the push-button to be pressed after first being released.
-        ///
-        /// # Note
-        ///
-        /// No software debouncing is done.
-        pub fn wait_for_next_release(&mut self) -> impl Future<Output = ()> {
-            self.$inner.wait_for_next_release()
+#[cfg(not(feature = "external-interrupts"))]
+macro_rules! impl_into_button {
+    ($name:ty) => {
+        impl Into<$crate::hal::button::Button> for $name {
+            fn into(self) -> $crate::hal::button::Button {
+                $crate::hal::button::Button::new(
+                    self.pin,
+                    self.pull,
+                    self.active,
+                )
+            }
         }
     };
 }

@@ -378,96 +378,42 @@ macro_rules! define_buttons {
     };
 }
 
-/// Packages an [`Input`](crate::gpio::Input) and an activity [`Level`](crate::gpio::Level) into a button struct.
+/// Packages a pin and an activity [`Level`](crate::gpio::Level) into a button builder struct.
 ///
-/// This creates a button struct named `name`. If the `"external-interrupts"` feature is set,
-/// [`IntEnabledInput`](crate::gpio::Input) will be used and the generated struct will implement
-///  `wait_for_X` async functions using the interrupts.
-#[cfg(feature = "external-interrupts")]
+/// This creates a button builder struct named `$name` that can be specialized into
+/// a proper [`Button`](crate::hal::button::Button) or [`IntEnabledButton`](crate::hal::button::IntEnabledButton).
+/// The latter is only available if the `"external-interrupts"` feature is set.
 #[macro_export]
 macro_rules! define_button {
     (name: $name:ident, pin : $pin:ident, pull : $pull:ident, active : $active:ident, aliases : [$($alias:ident,)*]) => {
 
+
+        // This only packages the basic components and doesn't use higher-level structs.
+        // This is because doing so would require either naming the `<T,P>` generics of
+        // `ButtonBuilder` which is impossible/very cumbersome or using `Button` which
+        // cannot easily be turned into a `IntEnabledButton`.
         #[allow(nonstandard_style)]
         pub struct $name {
-            inner: $crate::hal::button::IntEnabledButton,
+            pin: $crate::__peripheral_ty!($pin),
+            pull: $crate::gpio::Pull,
+            active: $crate::gpio::Level,
         }
+
 
         impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
             fn take_peripherals(&mut self) -> $name {
                 use $crate::gpio::Pull::*;
                 use $crate::gpio::Level::*;
 
-                let button_builder = $crate::hal::button::Button::builder(
-                    self.$pin.take().unwrap(),
-                    $crate::select_pull!($pull, $active),
-                    $active,
-                );
-
                 $name {
-                    inner: button_builder.build_with_interrupt().unwrap()
+                    pin: self.$pin.take().unwrap(),
+                    pull: $crate::select_pull!($pull, $active),
+                    active: $active,
                 }
             }
         }
 
-        impl From<$name> for $crate::hal::button::IntEnabledButton {
-            fn from(button: $name) -> Self {
-                button.inner
-            }
-        }
-
-        impl $name {
-            $crate::impl_button_inner!(inner);
-        }
-
-        $(
-            $crate::define_alias!{$name = $alias}
-        )*
-
-    };
-}
-
-/// Packages an [`Input`](crate::gpio::Input) and an activity [`Level`](crate::gpio::Level) into a button struct.
-///
-/// This creates a button struct named `name`. If the `"external-interrupts"` feature is set,
-/// [`IntEnabledInput`](crate::gpio::Input) will be used and the generated struct will implement
-///  `wait_for_X` async functions using the interrupts.
-#[cfg(not(feature = "external-interrupts"))]
-#[macro_export]
-macro_rules! define_button {
-    (name: $name:ident, pin : $pin:ident, pull : $pull:ident, active : $active:ident, aliases : [$($alias:ident,)*]) => {
-
-        #[allow(nonstandard_style)]
-        pub struct $name {
-            inner: $crate::hal::button::Button,
-        }
-
-        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
-            fn take_peripherals(&mut self) -> $name {
-                use $crate::gpio::Pull::*;
-                use $crate::gpio::Level::*;
-
-                let button_builder = $crate::hal::button::Button::builder(
-                    self.$pin.take().unwrap(),
-                    $crate::select_pull!($pull, $active),
-                    $active,
-                );
-
-                $name {
-                    inner: button_builder.build()
-                }
-            }
-        }
-
-        impl From<$name> for $crate::hal::button::Button {
-            fn from(button: $name) -> Self {
-                button.inner
-            }
-        }
-
-        impl $name {
-            $crate::impl_button_inner!(inner);
-        }
+        $crate::impl_into_button!($name);
 
         $(
             $crate::define_alias!{$name = $alias}
