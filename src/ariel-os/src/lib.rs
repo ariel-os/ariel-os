@@ -73,6 +73,29 @@ pub mod config {
     };
 }
 
+// This is not a wildcard import so hal dependent updaters can be hooked in.
+#[cfg(feature = "device-update")]
+pub mod device_update {
+    //! Provides device updating functionality.
+
+    #[doc(inline)]
+    pub use ariel_os_device_update::{DeviceUpdater, DeviceUpdaterBuilder, DeviceUpdaterError};
+    cfg_select! {
+        feature = "ariel-os-bootloader-application" => {
+            pub use ariel_os_bootloader_common::{HalDeviceUpdater, HalDeviceUpdaterBuilder};
+        }
+        feature = "esp-device-update" => {
+            pub use ariel_os_hal::hal::bootloader::{HalDeviceUpdater, HalDeviceUpdaterBuilder};
+        }
+        not(context = "ariel-os") => {
+            pub use ariel_os_hal::hal::bootloader::{HalDeviceUpdater, HalDeviceUpdaterState};
+        }
+        _ => {
+            compile_error!("Unsupported device-update platform");
+        }
+    }
+}
+
 /// This module contains all third party crates as used by Ariel OS.
 ///
 /// TODO: The version of this crate (`ariel-os`) will correspond to changes in
