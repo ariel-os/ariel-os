@@ -251,28 +251,3 @@ impl<const CHUNK_SIZE: usize, U: DeviceUpdater> AsyncOperatingHooks
         Ok(())
     }
 }
-
-// fn _build_id(
-//     component: Component<'_>,
-//     slot: Option<u64>,
-// ) -> Result<heapless::Vec<u8, MAX_ID_LENGTH>, Error> {
-//     let slot_num = match slot {
-//         Some(slot) => Some(
-//             u8::try_from(slot)
-//                 .map_err(|_| Error::InvalidManifestStructure)?
-//                 .to_be_bytes(),
-//         ),
-//         None => None,
-//     };
-//     let mut id = heapless::Vec::new();
-//     // skip the backend type
-//     for segment in component.iter_segments()?.skip(1) {
-//         id.extend_from_slice(segment?)
-//             .map_err(|_| Error::InvalidManifestStructure)?; // todo: needs a separate error
-//     }
-//     if let Some(slot_num) = slot_num {
-//         id.extend_from_slice(&slot_num)
-//             .map_err(|_| Error::InvalidManifestStructure)?; // todo: needs a separate error
-//     }
-//     Ok(id)
-// }
