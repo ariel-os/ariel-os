@@ -343,6 +343,7 @@ dependencies = [
 name = "ariel-os-hal"
 version = "0.6.0"
 dependencies = [
+ "ariel-os-device-update",
  "ariel-os-embassy-common",
  "ariel-os-esp",
  "ariel-os-native",
