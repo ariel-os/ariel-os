@@ -614,14 +614,11 @@ unsafe impl Arguable for usize {
 }
 
 // SAFETY:
-// This is only implemented on *static* references because the references passed to a thread must
-// be valid for its entire lifetime.
+// - `T: Sized` guarantees a thin pointer with the same size as `usize` (a single machine word).
+// - This is only implemented on *static* references because the references passed to a thread must
+//   be valid for its entire lifetime.
 unsafe impl<T: Sync + Sized> Arguable for &'static T {
     fn into_arg(self) -> usize {
-        // Ensure that a pointer does fit into a single machine word.
-        const {
-            assert!(size_of::<*const T>() == size_of::<u32>());
-        }
         core::ptr::from_ref::<T>(self) as usize
     }
 }
@@ -829,4 +826,18 @@ pub fn current_stack_limits() -> Option<(usize, usize)> {
             .current()
             .map(|thread| (thread.stack_lowest, thread.stack_highest))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arguable_static_ref() {
+        static VALUE: u32 = 42;
+        assert_eq!(
+            (&VALUE).into_arg(),
+            core::ptr::from_ref::<u32>(&VALUE) as usize
+        );
+    }
 }
