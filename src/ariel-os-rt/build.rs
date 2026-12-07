@@ -61,11 +61,19 @@ fn main() {
     copy_and_rerun_if_changed("keep-stack-sizes.x");
 
     #[cfg(feature = "memory-x")]
-    ariel_os_nvm_layout::linker_script::write_memoryx(
-        &ariel_os_nvm_layout::Nvm::from_env(),
-        &ariel_os_nvm_layout::Ram::from_env(),
-        out,
-    );
+    {
+        let extra = cfg_select! {
+            feature = "embassy-boot-loader" => ariel_os_nvm_layout::linker_script::Extra::Bootloader {},
+            feature = "embassy-boot-application" => ariel_os_nvm_layout::linker_script::Extra::ApplicationPartition {},
+            _ => ariel_os_nvm_layout::linker_script::Extra::Direct {},
+        };
+        let inputs = ariel_os_nvm_layout::linker_script::Inputs {
+            nvm: ariel_os_nvm_layout::Nvm::from_env(),
+            ram: ariel_os_nvm_layout::Ram::from_env(),
+            extra,
+        };
+        ariel_os_nvm_layout::linker_script::write_memoryx(&inputs, out);
+    }
 
     #[cfg(feature = "esp-partition")]
     ariel_os_nvm_layout::partition_table::esp::gen_esp_partition_table();

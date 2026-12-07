@@ -4,6 +4,18 @@ use memsolve::{Memory, section::Section};
 
 use crate::{Nvm, Ram, helpers::u64_from_env_maybe};
 
+pub struct Inputs {
+    pub nvm: Nvm,
+    pub ram: Ram,
+    pub extra: Extra,
+}
+
+pub enum Extra {
+    Direct {},
+    Bootloader {},
+    ApplicationPartition {},
+}
+
 #[derive(Debug)]
 struct Outputs {
     memoryx: String,
@@ -14,33 +26,41 @@ struct Outputs {
 ///
 /// # Panics
 /// Panics if called outside of a known laze context.
-pub fn write_memoryx(nvm: &Nvm, ram: &Ram, out_dir: &std::path::Path) {
-    let outputs = generate_memoryx(nvm, ram);
+pub fn write_memoryx(inputs: &Inputs, out_dir: &std::path::Path) {
+    let outputs = generate_memoryx(inputs);
 
     std::fs::write(out_dir.join("linker_sections.rs"), &outputs.linker_sections).unwrap();
     std::fs::write(out_dir.join("memory.x"), &outputs.memoryx).unwrap();
 }
 
 #[expect(clippy::missing_panics_doc)]
-fn generate_memoryx(nvm: &Nvm, ram: &Ram) -> Outputs {
-    let chip =
-        { memsolve::chip::Chip::new(nvm.page_size, nvm.start_address, nvm.total_size).unwrap() };
+fn generate_memoryx(inputs: &Inputs) -> Outputs {
+    let chip = {
+        memsolve::chip::Chip::new(
+            inputs.nvm.page_size,
+            inputs.nvm.start_address,
+            inputs.nvm.total_size,
+        )
+        .unwrap()
+    };
 
     // define NVM layout
     let mut layout = memsolve::Memory::new(chip);
 
-    #[cfg(not(any(feature = "embassy-boot-loader", feature = "embassy-boot-application")))]
-    layout_default(&mut layout);
-
-    #[cfg(any(feature = "embassy-boot-loader", feature = "embassy-boot-application"))]
-    layout_embassy_boot(&mut layout);
+    match inputs.extra {
+        Extra::Direct {} => layout_default(&mut layout),
+        Extra::Bootloader {} | Extra::ApplicationPartition {} => {
+            layout_embassy_boot(inputs, &mut layout)
+        }
+    }
 
     let mut memory = layout
         .resolve_layout()
         .expect("Unable to resolve nvm layout")
         .into_memory();
 
-    let ram_section = MemorySection::new("RAM", ram.start_address, ram.size).attrs("rwx");
+    let ram_section =
+        MemorySection::new("RAM", inputs.ram.start_address, inputs.ram.size).attrs("rwx");
 
     memory = memory.add_section(ram_section);
 
@@ -48,7 +68,7 @@ fn generate_memoryx(nvm: &Nvm, ram: &Ram) -> Outputs {
     memory = handle_extra_sections(memory);
     memory = handle_reserve_bytes(memory);
 
-    let linker_sections = create_section_range_constants(&memory);
+    let linker_sections = create_section_range_constants(inputs, &memory);
 
     let mut memoryx = memory.to_ldmemory();
 
@@ -62,21 +82,20 @@ fn generate_memoryx(nvm: &Nvm, ram: &Ram) -> Outputs {
 }
 
 /// Builds a `String` with Rust constants for each section in `memory`.
-fn create_section_range_constants(memory: &ld_memory::Memory) -> String {
+fn create_section_range_constants(inputs: &Inputs, memory: &ld_memory::Memory) -> String {
     // So previously we've renamed these sections to `FLASH` using the memsolve `linker_name`
     // mechanism (see `fix_linker_name()`).
     // Then we create ld_memory sections.
     // For exporting, having the previous names actually makes more sense so the section ranges
     // have distinct and consistent names, so we reverse the renaming here before generating the
     // range constants.
-    fn fix_section_name(name: &str) -> &str {
-        #[cfg(feature = "embassy-boot-loader")]
+    fn fix_section_name<'n>(inputs: &Inputs, name: &'n str) -> &'n str {
         if name == "FLASH" {
-            return "BOOTLOADER";
-        }
-        #[cfg(feature = "embassy-boot-application")]
-        if name == "FLASH" {
-            return "ACTIVE";
+            return match inputs.extra {
+                Extra::Direct {} => name,
+                Extra::Bootloader {} => "BOOTLOADER",
+                Extra::ApplicationPartition {} => "ACTIVE",
+            };
         }
         name
     }
@@ -85,7 +104,7 @@ fn create_section_range_constants(memory: &ld_memory::Memory) -> String {
     let mut s = String::new();
     for section in memory.sections() {
         let (name, from, to) = (
-            fix_section_name(section.get_name()),
+            fix_section_name(inputs, section.get_name()),
             section.get_origin(),
             section.get_origin() + section.get_length(),
         );
@@ -112,19 +131,24 @@ fn layout_default(layout: &mut Memory<()>) {
     reason = "constant names are always correct"
 )]
 #[allow(unused, reason = "use depending on features")]
-fn layout_embassy_boot(layout: &mut Memory<()>) {
-    fn fix_linker_name(section: Section<()>) -> Section<()> {
+fn layout_embassy_boot(inputs: &Inputs, layout: &mut Memory<()>) {
+    fn fix_linker_name(inputs: &Inputs, section: Section<()>) -> Section<()> {
         // Here, after creating the sections with distinct `BOOTLOADER` and `APPLICATION` as names,
         // we rename the one actually used back to `FLASH`, as that is what the linker script
         // expects.
         // Also see `fix_section_name()`.
-        #[cfg(feature = "embassy-boot-loader")]
-        if section.name == "BOOTLOADER" {
-            return section.set_linker_name("FLASH").unwrap();
-        }
-        #[cfg(feature = "embassy-boot-application")]
-        if section.name == "ACTIVE" {
-            return section.set_linker_name("FLASH").unwrap();
+        match inputs.extra {
+            Extra::Direct {} => {}
+            Extra::Bootloader {} => {
+                if section.name == "BOOTLOADER" {
+                    return section.set_linker_name("FLASH").unwrap();
+                }
+            }
+            Extra::ApplicationPartition {} => {
+                if section.name == "ACTIVE" {
+                    return section.set_linker_name("FLASH").unwrap();
+                }
+            }
         }
         section
     }
@@ -133,6 +157,7 @@ fn layout_embassy_boot(layout: &mut Memory<()>) {
     let bootloader_size_pages = u64_from_env_maybe("BOOTLOADER_SECTION_SIZE_PAGES").unwrap_or(6);
 
     layout.add_section(fix_linker_name(
+        inputs,
         Section::new("BOOTLOADER")
             .unwrap()
             .set_pages(bootloader_size_pages)
@@ -141,6 +166,7 @@ fn layout_embassy_boot(layout: &mut Memory<()>) {
 
     layout.add_section(Section::new("BOOTLOADER_STATE").unwrap().set_pages(1));
     layout.add_section(fix_linker_name(
+        inputs,
         Section::new("ACTIVE").unwrap().set_maximize(true),
     ));
     layout.add_section(
@@ -237,7 +263,12 @@ mod tests {
             size: 40 * KIBIBYTE,
         };
 
-        let outputs = generate_memoryx(&nvm, &ram);
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra: Extra::Direct {},
+        };
+        let outputs = generate_memoryx(&inputs);
 
         assert_snapshot!(outputs.memoryx, @"
         _FLASH_start = 0x8000000;

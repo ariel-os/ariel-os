@@ -23,8 +23,5 @@ esp-partition = ["dep:esp-idf-part", "dep:memsolve", "memsolve?/esp"]
 
 memory-x = ["dep:ld-memory", "dep:memsolve"]
 
-embassy-boot-loader = []
-embassy-boot-application = []
-
 [lints]
 workspace = true
