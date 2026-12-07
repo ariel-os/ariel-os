@@ -4,15 +4,25 @@ use memsolve::{Memory, section::Section};
 
 use crate::{Nvm, Ram, helpers::u64_from_env_maybe};
 
+#[derive(Debug)]
+struct Outputs {
+    memoryx: String,
+    linker_sections: String,
+}
+
 /// Writes `memory.x` based on `CHIP_[RAM|NVM]_` (or hardcoded) to `$OUTDIR`.
 ///
 /// # Panics
 /// Panics if called outside of a known laze context.
+pub fn write_memoryx(nvm: &Nvm, ram: &Ram, out_dir: &std::path::Path) {
+    let outputs = generate_memoryx(nvm, ram);
+
+    std::fs::write(out_dir.join("linker_sections.rs"), &outputs.linker_sections).unwrap();
+    std::fs::write(out_dir.join("memory.x"), &outputs.memoryx).unwrap();
+}
+
 #[expect(clippy::missing_panics_doc)]
-pub fn write_memoryx(out_dir: &std::path::Path) {
-    // Gather chip NVM & RAM config
-    let nvm = Nvm::from_env();
-    let ram = Ram::from_env();
+fn generate_memoryx(nvm: &Nvm, ram: &Ram) -> Outputs {
     let chip =
         { memsolve::chip::Chip::new(nvm.page_size, nvm.start_address, nvm.total_size).unwrap() };
 
@@ -38,15 +48,17 @@ pub fn write_memoryx(out_dir: &std::path::Path) {
     memory = handle_extra_sections(memory);
     memory = handle_reserve_bytes(memory);
 
-    let section_range_constants = create_section_range_constants(&memory);
-    std::fs::write(out_dir.join("linker_sections.rs"), &section_range_constants).unwrap();
+    let linker_sections = create_section_range_constants(&memory);
 
-    let mut memory_content = memory.to_ldmemory();
+    let mut memoryx = memory.to_ldmemory();
 
     // get & add filenames to include in memory.x
-    handle_ld_includes(&mut memory_content);
+    handle_ld_includes(&mut memoryx);
 
-    std::fs::write(out_dir.join("memory.x"), &memory_content).unwrap();
+    Outputs {
+        memoryx,
+        linker_sections,
+    }
 }
 
 /// Builds a `String` with Rust constants for each section in `memory`.
@@ -201,5 +213,47 @@ fn handle_ld_includes(memory_content: &mut String) {
             }
             write!(memory_content, "\nINCLUDE {entry}\n").unwrap();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use insta::assert_snapshot;
+
+    use super::*;
+
+    const KIBIBYTE: u64 = 1024;
+
+    #[test]
+    fn layout_stm32() {
+        // STM32U083MC.
+        let nvm = Nvm {
+            total_size: 256 * KIBIBYTE,
+            start_address: 0x08000000,
+            page_size: 2048,
+        };
+        let ram = Ram {
+            start_address: 0x20000000,
+            size: 40 * KIBIBYTE,
+        };
+
+        let outputs = generate_memoryx(&nvm, &ram);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _FLASH_start = 0x8000000;
+        _FLASH_length = 0x40000;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0xA000;
+
+        MEMORY
+        {
+            FLASH : ORIGIN = 0x8000000, LENGTH = 0x40000
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0xA000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const FLASH: core::ops::Range<u32> = 134217728..134479872;
+        pub const RAM: core::ops::Range<u32> = 536870912..536911872;
+        ");
     }
 }

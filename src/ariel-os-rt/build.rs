@@ -61,7 +61,11 @@ fn main() {
     copy_and_rerun_if_changed("keep-stack-sizes.x");
 
     #[cfg(feature = "memory-x")]
-    ariel_os_nvm_layout::linker_script::write_memoryx(out);
+    ariel_os_nvm_layout::linker_script::write_memoryx(
+        &ariel_os_nvm_layout::Nvm::from_env(),
+        &ariel_os_nvm_layout::Ram::from_env(),
+        out,
+    );
 
     #[cfg(feature = "esp-partition")]
     ariel_os_nvm_layout::partition_table::esp::gen_esp_partition_table();

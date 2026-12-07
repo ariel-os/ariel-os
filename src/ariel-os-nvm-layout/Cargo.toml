@@ -15,6 +15,9 @@ ld-memory = { workspace = true, features = [
 ], optional = true }
 memsolve = { workspace = true, optional = true }
 
+[dev-dependencies]
+insta = "1"
+
 [features]
 esp-partition = ["dep:esp-idf-part", "dep:memsolve", "memsolve?/esp"]
 
