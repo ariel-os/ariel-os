@@ -544,4 +544,54 @@ mod tests {
         pub const SRAM5: core::ops::Range<u32> = 537137152..537141248;
         ");
     }
+
+    #[test]
+    fn layout_rpi_pico2_rp2350() {
+        let nvm = Nvm {
+            total_size: 4096 * KIBIBYTE,
+            start_address: 0x10000000,
+            page_size: 4096,
+        };
+        let ram = Ram {
+            start_address: 0x20000000,
+            size: 512 * KIBIBYTE,
+        };
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Ok(String::from("SRAM4:0x20080000:4096,SRAM5:0x20081000:4096")),
+            section_reserve_bytes: Err(std::env::VarError::NotPresent),
+            ld_includes: Ok(String::from("memory-rp235xa.x")),
+            layout_kind: LayoutKind::Direct {},
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _FLASH_start = 0x10000000;
+        _FLASH_length = 0x400000;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0x80000;
+        _SRAM4_start = 0x20080000;
+        _SRAM4_length = 0x1000;
+        _SRAM5_start = 0x20081000;
+        _SRAM5_length = 0x1000;
+
+        MEMORY
+        {
+            FLASH : ORIGIN = 0x10000000, LENGTH = 0x400000
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x80000
+            SRAM4 : ORIGIN = 0x20080000, LENGTH = 0x1000
+            SRAM5 : ORIGIN = 0x20081000, LENGTH = 0x1000
+        }
+
+        INCLUDE memory-rp235xa.x
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const FLASH: core::ops::Range<u32> = 268435456..272629760;
+        pub const RAM: core::ops::Range<u32> = 536870912..537395200;
+        pub const SRAM4: core::ops::Range<u32> = 537395200..537399296;
+        pub const SRAM5: core::ops::Range<u32> = 537399296..537403392;
+        ");
+    }
 }
