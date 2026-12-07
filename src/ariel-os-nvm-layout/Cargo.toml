@@ -8,6 +8,7 @@ license.workspace = true
 
 [dependencies]
 ariel-os-buildutils = { workspace = true }
+esp-idf-part = { workspace = true, optional = true }
 ld-memory = { workspace = true, features = [
   "build-rs",
   "parse",
@@ -15,6 +16,8 @@ ld-memory = { workspace = true, features = [
 memsolve = { workspace = true, optional = true }
 
 [features]
+esp-partition = ["dep:esp-idf-part", "dep:memsolve", "memsolve?/esp"]
+
 memory-x = ["dep:ld-memory", "dep:memsolve"]
 
 embassy-boot-loader = []

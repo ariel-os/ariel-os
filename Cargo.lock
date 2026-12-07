@@ -418,6 +418,7 @@ name = "ariel-os-nvm-layout"
 version = "0.6.0"
 dependencies = [
  "ariel-os-buildutils",
+ "esp-idf-part",
  "ld-memory",
  "memsolve",
 ]
@@ -486,9 +487,7 @@ dependencies = [
  "embassy-rp",
  "embedded-test",
  "esp-hal",
- "esp-idf-part",
  "linkme",
- "memsolve",
  "portable-atomic",
  "riscv",
 ]

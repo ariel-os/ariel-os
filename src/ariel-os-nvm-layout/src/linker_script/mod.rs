@@ -2,7 +2,7 @@ use ariel_os_buildutils::env_var_and_rerun_if_changed;
 use ld_memory::{MemorySection, Whence};
 use memsolve::{Memory, section::Section};
 
-use crate::helpers::{Nvm, Ram, u64_from_env_maybe};
+use crate::{Nvm, Ram, helpers::u64_from_env_maybe};
 
 /// Writes `memory.x` based on `CHIP_[RAM|NVM]_` (or hardcoded) to `$OUTDIR`.
 ///
