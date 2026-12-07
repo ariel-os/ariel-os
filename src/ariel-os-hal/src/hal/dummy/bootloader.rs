@@ -63,25 +63,19 @@ impl nor_flash::NorFlashError for FlashError {
     }
 }
 
+/// Get access to the updater.
+///
+/// This function will wait until the lock on it is released.
+pub async fn lock_updater<'a>() -> MutexGuard<'a, CriticalSectionRawMutex, HalDeviceUpdater<'static>>
+{
+    unimplemented!()
+}
+
 #[derive(Debug)]
 pub struct HalDeviceUpdaterError;
-pub struct HalDeviceUpdaterBuilder;
+pub struct HalDeviceUpdater<'a>;
 
-impl HalDeviceUpdaterBuilder {
-    pub fn new() -> Self {
-        unimplemented!()
-    }
-}
-
-impl DeviceUpdaterBuilder for HalDeviceUpdaterBuilder {
-    fn updater(&mut self) -> HalDeviceUpdater {
-        unimplemented!()
-    }
-}
-
-pub struct HalDeviceUpdater;
-
-impl DeviceUpdater for HalDeviceUpdater {
+impl<'a> DeviceUpdater for HalDeviceUpdater<'a> {
     const CHUNK_SIZE: usize = 4096;
     type InnerError = HalDeviceUpdaterError;
     async fn mark_booted(

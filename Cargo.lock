@@ -167,6 +167,7 @@ dependencies = [
  "embassy-embedded-hal",
  "embassy-sync 0.8.0",
  "embedded-storage",
+ "static_cell",
 ]
 
 [[package]]
@@ -239,6 +240,7 @@ name = "ariel-os-embassy"
 version = "0.6.0"
 dependencies = [
  "ariel-os-boards",
+ "ariel-os-bootloader-common",
  "ariel-os-buildinfo",
  "ariel-os-debug",
  "ariel-os-embassy-common",
