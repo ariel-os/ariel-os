@@ -386,4 +386,162 @@ mod tests {
         pub const RAM: core::ops::Range<u32> = 536870912..536911872;
         ");
     }
+
+    #[test]
+    fn layout_rpi_pico_rp2040() {
+        let nvm = Nvm {
+            total_size: 2048 * KIBIBYTE,
+            start_address: 0x10000000,
+            page_size: 4096,
+        };
+        let ram = Ram {
+            start_address: 0x20000000,
+            size: 256 * KIBIBYTE,
+        };
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Ok(String::from("SRAM4:0x20040000:4096,SRAM5:0x20041000:4096")),
+            section_reserve_bytes: Ok(String::from("FLASH:BOOT2:256")),
+            ld_includes: Err(std::env::VarError::NotPresent),
+            layout_kind: LayoutKind::Direct {},
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _BOOT2_start = 0x10000000;
+        _BOOT2_length = 0x100;
+        _FLASH_start = 0x10000100;
+        _FLASH_length = 0x1FFF00;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0x40000;
+        _SRAM4_start = 0x20040000;
+        _SRAM4_length = 0x1000;
+        _SRAM5_start = 0x20041000;
+        _SRAM5_length = 0x1000;
+
+        MEMORY
+        {
+            BOOT2 : ORIGIN = 0x10000000, LENGTH = 0x100
+            FLASH : ORIGIN = 0x10000100, LENGTH = 0x1FFF00
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x40000
+            SRAM4 : ORIGIN = 0x20040000, LENGTH = 0x1000
+            SRAM5 : ORIGIN = 0x20041000, LENGTH = 0x1000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const BOOT2: core::ops::Range<u32> = 268435456..268435712;
+        pub const FLASH: core::ops::Range<u32> = 268435712..270532608;
+        pub const RAM: core::ops::Range<u32> = 536870912..537133056;
+        pub const SRAM4: core::ops::Range<u32> = 537133056..537137152;
+        pub const SRAM5: core::ops::Range<u32> = 537137152..537141248;
+        ");
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Ok(String::from("SRAM4:0x20040000:4096,SRAM5:0x20041000:4096")),
+            section_reserve_bytes: Ok(String::from("FLASH:BOOT2:256")),
+            ld_includes: Err(std::env::VarError::NotPresent),
+            layout_kind: LayoutKind::Bootloader {
+                bootloader_section_size_pages: Some(4),
+            },
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _BOOT2_start = 0x10000000;
+        _BOOT2_length = 0x100;
+        _FLASH_start = 0x10000100;
+        _FLASH_length = 0x3F00;
+        _DFU_start = 0x10004000;
+        _DFU_length = 0xFE000;
+        _ACTIVE_start = 0x10102000;
+        _ACTIVE_length = 0xFD000;
+        _BOOTLOADER_STATE_start = 0x101FF000;
+        _BOOTLOADER_STATE_length = 0x1000;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0x40000;
+        _SRAM4_start = 0x20040000;
+        _SRAM4_length = 0x1000;
+        _SRAM5_start = 0x20041000;
+        _SRAM5_length = 0x1000;
+
+        MEMORY
+        {
+            BOOT2 : ORIGIN = 0x10000000, LENGTH = 0x100
+            FLASH : ORIGIN = 0x10000100, LENGTH = 0x3F00
+            DFU : ORIGIN = 0x10004000, LENGTH = 0xFE000
+            ACTIVE : ORIGIN = 0x10102000, LENGTH = 0xFD000
+            BOOTLOADER_STATE : ORIGIN = 0x101FF000, LENGTH = 0x1000
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x40000
+            SRAM4 : ORIGIN = 0x20040000, LENGTH = 0x1000
+            SRAM5 : ORIGIN = 0x20041000, LENGTH = 0x1000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const BOOT2: core::ops::Range<u32> = 268435456..268435712;
+        pub const BOOTLOADER: core::ops::Range<u32> = 268435712..268451840;
+        pub const DFU: core::ops::Range<u32> = 268451840..269492224;
+        pub const ACTIVE: core::ops::Range<u32> = 269492224..270528512;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 270528512..270532608;
+        pub const RAM: core::ops::Range<u32> = 536870912..537133056;
+        pub const SRAM4: core::ops::Range<u32> = 537133056..537137152;
+        pub const SRAM5: core::ops::Range<u32> = 537137152..537141248;
+        ");
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Ok(String::from("SRAM4:0x20040000:4096,SRAM5:0x20041000:4096")),
+            section_reserve_bytes: Ok(String::from("FLASH:BOOT2:256")),
+            ld_includes: Err(std::env::VarError::NotPresent),
+            layout_kind: LayoutKind::ApplicationPartition {
+                bootloader_section_size_pages: Some(4),
+            },
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _BOOTLOADER_start = 0x10000000;
+        _BOOTLOADER_length = 0x4000;
+        _DFU_start = 0x10004000;
+        _DFU_length = 0xFE000;
+        _BOOT2_start = 0x10102000;
+        _BOOT2_length = 0x100;
+        _FLASH_start = 0x10102100;
+        _FLASH_length = 0xFCF00;
+        _BOOTLOADER_STATE_start = 0x101FF000;
+        _BOOTLOADER_STATE_length = 0x1000;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0x40000;
+        _SRAM4_start = 0x20040000;
+        _SRAM4_length = 0x1000;
+        _SRAM5_start = 0x20041000;
+        _SRAM5_length = 0x1000;
+
+        MEMORY
+        {
+            BOOTLOADER : ORIGIN = 0x10000000, LENGTH = 0x4000
+            DFU : ORIGIN = 0x10004000, LENGTH = 0xFE000
+            BOOT2 : ORIGIN = 0x10102000, LENGTH = 0x100
+            FLASH : ORIGIN = 0x10102100, LENGTH = 0xFCF00
+            BOOTLOADER_STATE : ORIGIN = 0x101FF000, LENGTH = 0x1000
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x40000
+            SRAM4 : ORIGIN = 0x20040000, LENGTH = 0x1000
+            SRAM5 : ORIGIN = 0x20041000, LENGTH = 0x1000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const BOOTLOADER: core::ops::Range<u32> = 268435456..268451840;
+        pub const DFU: core::ops::Range<u32> = 268451840..269492224;
+        pub const BOOT2: core::ops::Range<u32> = 269492224..269492480;
+        pub const ACTIVE: core::ops::Range<u32> = 269492480..270528512;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 270528512..270532608;
+        pub const RAM: core::ops::Range<u32> = 536870912..537133056;
+        pub const SRAM4: core::ops::Range<u32> = 537133056..537137152;
+        pub const SRAM5: core::ops::Range<u32> = 537137152..537141248;
+        ");
+    }
 }
