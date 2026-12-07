@@ -15,7 +15,7 @@ embassy-boot = { workspace = true }
 embassy-embedded-hal = { workspace = true }
 embassy-sync = { workspace = true }
 embedded-storage = { workspace = true }
-
+static_cell = { workspace = true }
 
 [lints]
 workspace = true

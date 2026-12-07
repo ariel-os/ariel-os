@@ -286,6 +286,7 @@ device-update = [
 # ariel-os-bootloader *application mode* (chosen by laze)
 ariel-os-bootloader-application = [
   "ariel-os-bootloader",
+  "ariel-os-embassy/ariel-os-bootloader-updater",
   "ariel-os-hal/bootloader-application",
   "ariel-os-rt/embassy-boot-application",
 ]

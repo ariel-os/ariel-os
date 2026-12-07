@@ -215,6 +215,9 @@ async fn init_task(mut peripherals: hal::OptionalPeripherals) {
     #[cfg(feature = "bootloader")]
     hal::bootloader::init(&mut peripherals);
 
+    #[cfg(feature = "ariel-os-bootloader-updater")]
+    ariel_os_bootloader_common::init();
+
     #[cfg(all(context = "stm32", feature = "external-interrupts"))]
     hal::extint_registry::EXTINT_REGISTRY.init(&mut peripherals);
 

@@ -34,6 +34,7 @@ embedded-hal = { workspace = true }
 embedded-hal-async = { workspace = true }
 
 ariel-os-boards = { workspace = true }
+ariel-os-bootloader-common = { workspace = true, optional = true }
 ariel-os-buildinfo = { workspace = true }
 ariel-os-debug = { workspace = true }
 ariel-os-embassy-common = { workspace = true }
@@ -246,6 +247,8 @@ defmt = [
 log = ["ariel-os-hal/log"]
 
 bootloader = ["ariel-os-hal/bootloader"]
+
+ariel-os-bootloader-updater = ["dep:ariel-os-bootloader-common"]
 
 _test = ["dhcpv4", "external-interrupts", "i2c", "spi", "time"]
 

@@ -9,17 +9,6 @@ pub enum DeviceUpdaterError<InnerError: core::fmt::Debug> {
     Inner(InnerError),
 }
 
-/// Allows to obtain a configured [`DeviceUpdater`].
-///
-/// # For implementors
-///
-/// This is where you can initialize internal buffers that are usually passed by reference to
-/// the firmware updater implementations.
-pub trait DeviceUpdaterBuilder {
-    /// Initialize the [`DeviceUpdater`] for this platform and return it.
-    fn updater(&mut self) -> impl DeviceUpdater + '_;
-}
-
 /// Trait used to interact with firmware updater for this device.
 #[allow(async_fn_in_trait)]
 pub trait DeviceUpdater {
