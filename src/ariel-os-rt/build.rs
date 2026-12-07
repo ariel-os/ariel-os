@@ -62,15 +62,20 @@ fn main() {
 
     #[cfg(feature = "memory-x")]
     {
-        let extra = cfg_select! {
+        let layout_kind = cfg_select! {
             feature = "embassy-boot-loader" => ariel_os_nvm_layout::linker_script::Extra::Bootloader {},
             feature = "embassy-boot-application" => ariel_os_nvm_layout::linker_script::Extra::ApplicationPartition {},
-            _ => ariel_os_nvm_layout::linker_script::Extra::Direct {},
+            _ => ariel_os_nvm_layout::linker_script::LayoutKind::Direct {},
         };
         let inputs = ariel_os_nvm_layout::linker_script::Inputs {
             nvm: ariel_os_nvm_layout::Nvm::from_env(),
             ram: ariel_os_nvm_layout::Ram::from_env(),
-            extra,
+            extra_sections: env_var_and_rerun_if_changed("CHIP_EXTRA_SECTIONS"),
+            section_reserve_bytes: env_var_and_rerun_if_changed(
+                "CHIP_MEMORY_SECTION_RESERVE_BYTES",
+            ),
+            ld_includes: env_var_and_rerun_if_changed("CHIP_LD_INCLUDES"),
+            layout_kind,
         };
         ariel_os_nvm_layout::linker_script::write_memoryx(&inputs, out);
     }

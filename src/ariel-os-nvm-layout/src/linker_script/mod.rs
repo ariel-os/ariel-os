@@ -1,4 +1,3 @@
-use ariel_os_buildutils::env_var_and_rerun_if_changed;
 use ld_memory::{MemorySection, Whence};
 use memsolve::{Memory, section::Section};
 
@@ -7,13 +6,20 @@ use crate::{Nvm, Ram, helpers::u64_from_env_maybe};
 pub struct Inputs {
     pub nvm: Nvm,
     pub ram: Ram,
-    pub extra: Extra,
+    pub extra_sections: Result<String, std::env::VarError>,
+    pub section_reserve_bytes: Result<String, std::env::VarError>,
+    pub ld_includes: Result<String, std::env::VarError>,
+    pub layout_kind: LayoutKind,
 }
 
-pub enum Extra {
+pub enum LayoutKind {
     Direct {},
-    Bootloader {},
-    ApplicationPartition {},
+    Bootloader {
+        bootloader_section_size_pages: Option<u64>,
+    },
+    ApplicationPartition {
+        bootloader_section_size_pages: Option<u64>,
+    },
 }
 
 #[derive(Debug)]
@@ -47,10 +53,10 @@ fn generate_memoryx(inputs: &Inputs) -> Outputs {
     // define NVM layout
     let mut layout = memsolve::Memory::new(chip);
 
-    match inputs.extra {
-        Extra::Direct {} => layout_default(&mut layout),
-        Extra::Bootloader {} | Extra::ApplicationPartition {} => {
-            layout_embassy_boot(inputs, &mut layout)
+    match inputs.layout_kind {
+        LayoutKind::Direct { .. } => layout_default(&mut layout),
+        LayoutKind::Bootloader { .. } | LayoutKind::ApplicationPartition { .. } => {
+            layout_embassy_boot(inputs, &mut layout);
         }
     }
 
@@ -64,16 +70,15 @@ fn generate_memoryx(inputs: &Inputs) -> Outputs {
 
     memory = memory.add_section(ram_section);
 
-    // get & add extra sections from environment variable
-    memory = handle_extra_sections(memory);
-    memory = handle_reserve_bytes(memory);
+    memory = handle_extra_sections(inputs, memory);
+    memory = handle_reserve_bytes(inputs, memory);
 
     let linker_sections = create_section_range_constants(inputs, &memory);
 
     let mut memoryx = memory.to_ldmemory();
 
     // get & add filenames to include in memory.x
-    handle_ld_includes(&mut memoryx);
+    handle_ld_includes(inputs, &mut memoryx);
 
     Outputs {
         memoryx,
@@ -91,10 +96,10 @@ fn create_section_range_constants(inputs: &Inputs, memory: &ld_memory::Memory) -
     // range constants.
     fn fix_section_name<'n>(inputs: &Inputs, name: &'n str) -> &'n str {
         if name == "FLASH" {
-            return match inputs.extra {
-                Extra::Direct {} => name,
-                Extra::Bootloader {} => "BOOTLOADER",
-                Extra::ApplicationPartition {} => "ACTIVE",
+            return match inputs.layout_kind {
+                LayoutKind::Direct {} => name,
+                LayoutKind::Bootloader { .. } => "BOOTLOADER",
+                LayoutKind::ApplicationPartition { .. } => "ACTIVE",
             };
         }
         name
@@ -137,14 +142,14 @@ fn layout_embassy_boot(inputs: &Inputs, layout: &mut Memory<()>) {
         // we rename the one actually used back to `FLASH`, as that is what the linker script
         // expects.
         // Also see `fix_section_name()`.
-        match inputs.extra {
-            Extra::Direct {} => {}
-            Extra::Bootloader {} => {
+        match inputs.layout_kind {
+            LayoutKind::Direct {} => {}
+            LayoutKind::Bootloader { .. } => {
                 if section.name == "BOOTLOADER" {
                     return section.set_linker_name("FLASH").unwrap();
                 }
             }
-            Extra::ApplicationPartition {} => {
+            LayoutKind::ApplicationPartition { .. } => {
                 if section.name == "ACTIVE" {
                     return section.set_linker_name("FLASH").unwrap();
                 }
@@ -180,8 +185,8 @@ fn layout_embassy_boot(inputs: &Inputs, layout: &mut Memory<()>) {
 /// Parses `CHIP_EXTRA_SECTIONS`.
 /// # Panics
 /// Panics on invalid format (as defined by `ld_memory::parse::parse_section()`).
-fn handle_extra_sections(mut memory: ld_memory::Memory) -> ld_memory::Memory {
-    if let Ok(value) = &env_var_and_rerun_if_changed("CHIP_EXTRA_SECTIONS") {
+fn handle_extra_sections(inputs: &Inputs, mut memory: ld_memory::Memory) -> ld_memory::Memory {
+    if let Ok(value) = inputs.extra_sections.as_ref() {
         let split = value.split(',');
         for entry in split {
             if entry.is_empty() {
@@ -202,8 +207,8 @@ fn handle_extra_sections(mut memory: ld_memory::Memory) -> ld_memory::Memory {
 ///
 /// # Panics
 /// Panics on invalid format.
-fn handle_reserve_bytes(mut memory: ld_memory::Memory) -> ld_memory::Memory {
-    if let Ok(value) = &env_var_and_rerun_if_changed("CHIP_MEMORY_SECTION_RESERVE_BYTES") {
+fn handle_reserve_bytes(inputs: &Inputs, mut memory: ld_memory::Memory) -> ld_memory::Memory {
+    if let Ok(value) = inputs.section_reserve_bytes.as_ref() {
         let split = value.split(',');
         for entry in split {
             if entry.is_empty() {
@@ -229,9 +234,9 @@ fn handle_reserve_bytes(mut memory: ld_memory::Memory) -> ld_memory::Memory {
 }
 
 /// Parses `CHIP_LD_INCLUDES`.
-fn handle_ld_includes(memory_content: &mut String) {
+fn handle_ld_includes(inputs: &Inputs, memory_content: &mut String) {
     use std::fmt::Write as _;
-    if let Ok(value) = &env_var_and_rerun_if_changed("CHIP_LD_INCLUDES") {
+    if let Ok(value) = inputs.ld_includes.as_ref() {
         let split = value.split(',');
         for entry in split {
             if entry.is_empty() {
@@ -266,7 +271,10 @@ mod tests {
         let inputs = Inputs {
             nvm,
             ram,
-            extra: Extra::Direct {},
+            extra_sections: None,
+            section_reserve_bytes: None,
+            ld_includes: None,
+            layout_kind: LayoutKind::Direct {},
         };
         let outputs = generate_memoryx(&inputs);
 
