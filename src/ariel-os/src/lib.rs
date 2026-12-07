@@ -94,6 +94,13 @@ pub mod device_update {
             compile_error!("Unsupported device-update platform");
         }
     }
+
+    pub fn mark_firmware_successfully_booted() {
+        let builder = HalDeviceUpdaterBuilder::new();
+        let mut updater = builder.updater();
+
+        updater.mark_booted();
+    }
 }
 
 /// This module contains all third party crates as used by Ariel OS.
