@@ -18,6 +18,8 @@ use ariel_os_hal::hal::{
     OptionalPeripherals,
     storage::{Flash, FlashError, init as flash_init},
 };
+#[cfg(context = "ariel-os")]
+use ariel_os_utils::u32_from_env;
 use embassy_sync::{
     blocking_mutex::raw::CriticalSectionRawMutex,
     mutex::{Mutex, MutexGuard},
@@ -38,28 +40,19 @@ const MARKER_VALUE: u8 = 0;
 /// which configures an offset between the linker flash address map and the
 /// flash driver address map.
 fn flash_range_from_linker() -> Range<u32> {
-    #[cfg(all(context = "nrf", not(context = "nrf5340-net")))]
-    const OFFSET: usize = 0x0;
-    #[cfg(context = "nrf5340-net")]
-    const OFFSET: usize = 0x0100_0000;
-    #[cfg(context = "rp")]
-    const OFFSET: usize = 0x1000_0000;
-    #[cfg(context = "stm32")]
-    const OFFSET: usize = 0x0800_0000;
+    #[cfg(context = "ariel-os")]
+    const OFFSET: u32 = u32_from_env!("CHIP_NVM_START_ADDRESS", "chip nvm start address");
     // Default for platform-independent tooling.
     #[cfg(not(context = "ariel-os"))]
-    const OFFSET: usize = 0x0;
+    const OFFSET: u32 = 0x0;
 
     unsafe extern "C" {
         static __storage_start: u32;
         static __storage_end: u32;
     }
 
-    let start = &raw const __storage_start as usize - OFFSET;
-    let end = &raw const __storage_end as usize - OFFSET;
-
-    #[expect(clippy::cast_possible_truncation)]
-    let (start, end) = (start as u32, end as u32);
+    let start = &raw const __storage_start as u32 - OFFSET;
+    let end = &raw const __storage_end as u32 - OFFSET;
 
     start..end
 }
