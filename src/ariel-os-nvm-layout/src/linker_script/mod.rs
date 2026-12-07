@@ -303,5 +303,87 @@ mod tests {
         pub const FLASH: core::ops::Range<u32> = 134217728..134479872;
         pub const RAM: core::ops::Range<u32> = 536870912..536911872;
         ");
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Err(std::env::VarError::NotPresent),
+            section_reserve_bytes: Err(std::env::VarError::NotPresent),
+            ld_includes: Err(std::env::VarError::NotPresent),
+            layout_kind: LayoutKind::Bootloader {
+                bootloader_section_size_pages: Some(5),
+            },
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _FLASH_start = 0x8000000;
+        _FLASH_length = 0x2800;
+        _BOOTLOADER_STATE_start = 0x8002800;
+        _BOOTLOADER_STATE_length = 0x800;
+        _ACTIVE_start = 0x8003000;
+        _ACTIVE_length = 0x1E000;
+        _DFU_start = 0x8021000;
+        _DFU_length = 0x1E800;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0xA000;
+
+        MEMORY
+        {
+            FLASH : ORIGIN = 0x8000000, LENGTH = 0x2800
+            BOOTLOADER_STATE : ORIGIN = 0x8002800, LENGTH = 0x800
+            ACTIVE : ORIGIN = 0x8003000, LENGTH = 0x1E000
+            DFU : ORIGIN = 0x8021000, LENGTH = 0x1E800
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0xA000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const BOOTLOADER: core::ops::Range<u32> = 134217728..134227968;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 134227968..134230016;
+        pub const ACTIVE: core::ops::Range<u32> = 134230016..134352896;
+        pub const DFU: core::ops::Range<u32> = 134352896..134477824;
+        pub const RAM: core::ops::Range<u32> = 536870912..536911872;
+        ");
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Err(std::env::VarError::NotPresent),
+            section_reserve_bytes: Err(std::env::VarError::NotPresent),
+            ld_includes: Err(std::env::VarError::NotPresent),
+            layout_kind: LayoutKind::ApplicationPartition {
+                bootloader_section_size_pages: Some(5),
+            },
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _BOOTLOADER_start = 0x8000000;
+        _BOOTLOADER_length = 0x2800;
+        _BOOTLOADER_STATE_start = 0x8002800;
+        _BOOTLOADER_STATE_length = 0x800;
+        _FLASH_start = 0x8003000;
+        _FLASH_length = 0x1E000;
+        _DFU_start = 0x8021000;
+        _DFU_length = 0x1E800;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0xA000;
+
+        MEMORY
+        {
+            BOOTLOADER : ORIGIN = 0x8000000, LENGTH = 0x2800
+            BOOTLOADER_STATE : ORIGIN = 0x8002800, LENGTH = 0x800
+            FLASH : ORIGIN = 0x8003000, LENGTH = 0x1E000
+            DFU : ORIGIN = 0x8021000, LENGTH = 0x1E800
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0xA000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const BOOTLOADER: core::ops::Range<u32> = 134217728..134227968;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 134227968..134230016;
+        pub const ACTIVE: core::ops::Range<u32> = 134230016..134352896;
+        pub const DFU: core::ops::Range<u32> = 134352896..134477824;
+        pub const RAM: core::ops::Range<u32> = 536870912..536911872;
+        ");
     }
 }
