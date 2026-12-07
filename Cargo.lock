@@ -414,6 +414,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ariel-os-nvm-layout"
+version = "0.6.0"
+dependencies = [
+ "ariel-os-buildutils",
+ "ld-memory",
+ "memsolve",
+]
+
+[[package]]
 name = "ariel-os-power"
 version = "0.6.0"
 dependencies = [
@@ -469,6 +478,7 @@ dependencies = [
  "ariel-os-debug",
  "ariel-os-log",
  "ariel-os-macros",
+ "ariel-os-nvm-layout",
  "ariel-os-threads",
  "ariel-os-utils",
  "cortex-m",
@@ -477,7 +487,6 @@ dependencies = [
  "embedded-test",
  "esp-hal",
  "esp-idf-part",
- "ld-memory",
  "linkme",
  "memsolve",
  "portable-atomic",
