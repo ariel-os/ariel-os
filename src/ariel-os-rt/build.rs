@@ -63,8 +63,12 @@ fn main() {
     #[cfg(feature = "memory-x")]
     {
         let layout_kind = cfg_select! {
-            feature = "embassy-boot-loader" => ariel_os_nvm_layout::linker_script::Extra::Bootloader {},
-            feature = "embassy-boot-application" => ariel_os_nvm_layout::linker_script::Extra::ApplicationPartition {},
+            feature = "embassy-boot-loader" => ariel_os_nvm_layout::linker_script::LayoutKind::Bootloader {
+                bootloader_section_size_pages: ariel_os_nvm_layout::helpers::u64_from_env_maybe("BOOTLOADER_SECTION_SIZE_PAGES")
+            },
+            feature = "embassy-boot-application" => ariel_os_nvm_layout::linker_script::LayoutKind::ApplicationPartition {
+                bootloader_section_size_pages: ariel_os_nvm_layout::helpers::u64_from_env_maybe("BOOTLOADER_SECTION_SIZE_PAGES")
+            },
             _ => ariel_os_nvm_layout::linker_script::LayoutKind::Direct {},
         };
         let inputs = ariel_os_nvm_layout::linker_script::Inputs {

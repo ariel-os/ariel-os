@@ -1,7 +1,7 @@
 use ld_memory::{MemorySection, Whence};
 use memsolve::{Memory, section::Section};
 
-use crate::{Nvm, Ram, helpers::u64_from_env_maybe};
+use crate::{Nvm, Ram};
 
 pub struct Inputs {
     pub nvm: Nvm,
@@ -159,7 +159,16 @@ fn layout_embassy_boot(inputs: &Inputs, layout: &mut Memory<()>) {
     }
 
     // Going with a conservative default of `6` here, which fits embassy boot + logging.
-    let bootloader_size_pages = u64_from_env_maybe("BOOTLOADER_SECTION_SIZE_PAGES").unwrap_or(6);
+    let bootloader_size_pages = match inputs.layout_kind {
+        LayoutKind::Direct {} => unreachable!(),
+        LayoutKind::Bootloader {
+            bootloader_section_size_pages,
+        }
+        | LayoutKind::ApplicationPartition {
+            bootloader_section_size_pages,
+        } => bootloader_section_size_pages,
+    }
+    .unwrap_or(6);
 
     layout.add_section(fix_linker_name(
         inputs,
@@ -271,9 +280,9 @@ mod tests {
         let inputs = Inputs {
             nvm,
             ram,
-            extra_sections: None,
-            section_reserve_bytes: None,
-            ld_includes: None,
+            extra_sections: Err(std::env::VarError::NotPresent),
+            section_reserve_bytes: Err(std::env::VarError::NotPresent),
+            ld_includes: Err(std::env::VarError::NotPresent),
             layout_kind: LayoutKind::Direct {},
         };
         let outputs = generate_memoryx(&inputs);
