@@ -1,53 +1,45 @@
 use crate::OptionalPeripherals;
-use ariel_os_device_update::{DeviceUpdater, DeviceUpdaterBuilder, DeviceUpdaterError};
-use core::cell::RefCell;
-use embassy_sync::blocking_mutex::{Mutex, raw::CriticalSectionRawMutex};
+use ariel_os_device_update::{DeviceUpdater, DeviceUpdaterError};
+use embassy_sync::{
+    blocking_mutex::raw::CriticalSectionRawMutex,
+    mutex::{Mutex, MutexGuard},
+    once_lock::OnceLock,
+};
 use embedded_storage::nor_flash::{NorFlash, ReadNorFlash};
 use esp_bootloader_esp_idf::{
     ota::OtaImageState, ota_updater::OtaUpdater, partitions::PARTITION_TABLE_MAX_LEN,
 };
 use esp_storage::FlashStorage;
-use static_cell::StaticCell;
+use static_cell::{ConstStaticCell, StaticCell};
 
 pub type HalDeviceUpdater<'a> = EspDeviceUpdater<'a>;
-pub type HalDeviceUpdaterBuilder = EspDeviceUpdaterBuilder;
 
 const WRITE_SIZE: usize = <FlashStorage<'_> as NorFlash>::WRITE_SIZE;
 
 static FLASH_STORAGE: StaticCell<FlashStorage<'static>> = StaticCell::new();
-static FLASH_STORAGE_REF: Mutex<
-    CriticalSectionRawMutex,
-    RefCell<Option<&'static mut FlashStorage<'static>>>,
-> = Mutex::new(RefCell::new(None));
+static UPDATER_BUFFER: ConstStaticCell<[u8; PARTITION_TABLE_MAX_LEN]> =
+    ConstStaticCell::new([0; PARTITION_TABLE_MAX_LEN]);
+
+static UPDATER: OnceLock<Mutex<CriticalSectionRawMutex, EspDeviceUpdater<'static>>> =
+    OnceLock::new();
+
+/// Get access to the updater.
+///
+/// This function will wait until the lock on it is released.
+pub async fn lock_updater<'a>() -> MutexGuard<'a, CriticalSectionRawMutex, EspDeviceUpdater<'static>>
+{
+    UPDATER.get().await.lock().await
+}
 
 // Initializes the NVMC needed for operating on the flash.
 pub fn init(peripherals: &mut OptionalPeripherals) {
     let flash = peripherals.FLASH.take().unwrap();
 
     let storage_ref = FLASH_STORAGE.init(FlashStorage::new(flash));
-    let _ = FLASH_STORAGE_REF.lock(|m| m.replace(Some(storage_ref)));
-}
 
-pub struct EspDeviceUpdaterBuilder {
-    aligned: [u8; PARTITION_TABLE_MAX_LEN],
-}
+    let updater = OtaUpdater::new(storage_ref, UPDATER_BUFFER.take()).unwrap();
 
-impl EspDeviceUpdaterBuilder {
-    pub fn new() -> Self {
-        Self {
-            aligned: [0; PARTITION_TABLE_MAX_LEN],
-        }
-    }
-}
-
-impl DeviceUpdaterBuilder for EspDeviceUpdaterBuilder {
-    fn updater(&mut self) -> impl DeviceUpdater {
-        let flash_storage = FLASH_STORAGE_REF.lock(|a| a.take()).unwrap();
-
-        let updater = OtaUpdater::new(flash_storage, &mut self.aligned).unwrap();
-
-        EspDeviceUpdater { updater }
-    }
+    let _ = UPDATER.init(Mutex::new(EspDeviceUpdater { updater }));
 }
 
 pub struct EspDeviceUpdater<'a> {

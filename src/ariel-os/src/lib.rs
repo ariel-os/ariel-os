@@ -79,27 +79,20 @@ pub mod device_update {
     //! Provides device updating functionality.
 
     #[doc(inline)]
-    pub use ariel_os_device_update::{DeviceUpdater, DeviceUpdaterBuilder, DeviceUpdaterError};
+    pub use ariel_os_device_update::{DeviceUpdater, DeviceUpdaterError};
     cfg_select! {
         feature = "ariel-os-bootloader-application" => {
-            pub use ariel_os_bootloader_common::{HalDeviceUpdater, HalDeviceUpdaterBuilder};
+            pub use ariel_os_bootloader_common::{HalDeviceUpdater, lock_updater };
         }
         feature = "esp-device-update" => {
-            pub use ariel_os_hal::hal::bootloader::{HalDeviceUpdater, HalDeviceUpdaterBuilder};
+            pub use ariel_os_hal::hal::bootloader::{HalDeviceUpdater, lock_updater };
         }
         not(context = "ariel-os") => {
-            pub use ariel_os_hal::hal::bootloader::{HalDeviceUpdater, HalDeviceUpdaterBuilder};
+            pub use ariel_os_hal::hal::bootloader::{HalDeviceUpdater, lock_updater };
         }
         _ => {
             compile_error!("Unsupported device-update platform");
         }
-    }
-
-    pub fn mark_firmware_successfully_booted() {
-        let builder = HalDeviceUpdaterBuilder::new();
-        let mut updater = builder.updater();
-
-        updater.mark_booted();
     }
 }
 

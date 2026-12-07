@@ -2,9 +2,7 @@
 #![no_std]
 
 use ariel_os::{
-    device_update::{
-        DeviceUpdater, DeviceUpdaterBuilder, HalDeviceUpdater, HalDeviceUpdaterBuilder,
-    },
+    device_update::{DeviceUpdater, HalDeviceUpdater, lock_updater},
     gpio::{Input, Pull},
     log::*,
 };
@@ -31,8 +29,7 @@ static APP_B: &[u8] = include_bytes!("../bins/esp32c6-hello-world.bin");
 const CHUNK_SIZE: usize = <HalDeviceUpdater<'_> as DeviceUpdater>::CHUNK_SIZE;
 
 async fn update() {
-    let mut updater_state = HalDeviceUpdaterBuilder::new();
-    let mut updater = updater_state.updater();
+    let mut updater = lock_updater().await;
 
     let mut offset = 0;
 
