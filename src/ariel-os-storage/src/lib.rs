@@ -14,19 +14,10 @@ mod storage;
 
 use core::ops::Range;
 
-use ariel_os_hal::hal::{
-    OptionalPeripherals,
-    storage::{Flash, FlashError, init as flash_init},
-};
-use embassy_sync::{
-    blocking_mutex::raw::CriticalSectionRawMutex,
-    mutex::{Mutex, MutexGuard},
-    once_lock::OnceLock,
-};
+use ariel_os_nvm_driver::{Nvm, NvmError};
+use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 
 pub use storage::*;
-
-static STORAGE: OnceLock<Mutex<CriticalSectionRawMutex, Storage<Flash>>> = OnceLock::new();
 
 const MARKER_KEY: &str = "ARIEL_INIT_MARK";
 const MARKER_VALUE: u8 = 0;
@@ -64,15 +55,6 @@ fn flash_range_from_linker() -> Range<u32> {
     start..end
 }
 
-fn init_(p: &mut OptionalPeripherals) {
-    use ariel_os_log::info;
-    let flash_range = flash_range_from_linker();
-    info!("storage: using flash range {:?}", &flash_range);
-
-    let flash = flash_init(p);
-    let _ = STORAGE.init(Mutex::new(Storage::new(flash, flash_range)));
-}
-
 /// Initializes the global storage.
 ///
 /// Note: this is automatically called by the Ariel OS initialization code.
@@ -81,9 +63,7 @@ fn init_(p: &mut OptionalPeripherals) {
 ///
 /// Panics when initializing the flash fails.
 #[doc(hidden)]
-pub async fn init(p: &mut OptionalPeripherals) {
-    init_(p);
-
+pub async fn init() {
     // add some delay to give an attached debug probe time to parse the
     // defmt RTT header. Reading that header might touch flash memory, which
     // interferes with flash write operations.
@@ -101,7 +81,7 @@ pub async fn init(p: &mut OptionalPeripherals) {
 /// Stores a key-value pair into flash memory.
 ///
 /// It will overwrite the last value that has the same key.
-pub async fn insert<'d, V>(key: &str, value: V) -> Result<(), sequential_storage::Error<FlashError>>
+pub async fn insert<'d, V>(key: &str, value: V) -> Result<(), sequential_storage::Error<NvmError>>
 where
     V: Serialize + Deserialize<'d> + Into<PostcardValue<V>>,
 {
@@ -113,7 +93,7 @@ where
 /// Note: Always [`get()`] the same value type that was [`insert()`]!
 ///
 /// If no value with the key is found, `None` is returned.
-pub async fn get<V>(key: &str) -> Result<Option<V>, sequential_storage::Error<FlashError>>
+pub async fn get<V>(key: &str) -> Result<Option<V>, sequential_storage::Error<NvmError>>
 where
     V: Serialize + for<'d> Deserialize<'d> + Into<PostcardValue<V>>,
 {
@@ -133,12 +113,12 @@ where
 /// </div>
 // STM32 flash drivers do not implement `MultiwriteNorFlash`.
 #[cfg(not(context = "stm32"))]
-pub async fn remove(key: &str) -> Result<(), sequential_storage::Error<FlashError>> {
+pub async fn remove(key: &str) -> Result<(), sequential_storage::Error<NvmError>> {
     lock().await.remove(key).await
 }
 
 /// Resets the flash in the entire flash range.
-pub async fn erase_all() -> Result<(), sequential_storage::Error<FlashError>> {
+pub async fn erase_all() -> Result<(), sequential_storage::Error<NvmError>> {
     let mut s = lock().await;
     s.erase_all().await?;
     s.insert(MARKER_KEY, MARKER_VALUE).await
@@ -163,6 +143,7 @@ pub async fn erase_all() -> Result<(), sequential_storage::Error<FlashError>> {
 ///     s.insert("counter", value + 1).await.unwrap();
 /// }
 /// ```
-pub async fn lock() -> MutexGuard<'static, CriticalSectionRawMutex, storage::Storage<Flash>> {
-    STORAGE.get().await.lock().await
+pub async fn lock<'a>() -> storage::Storage<'a, CriticalSectionRawMutex, Nvm> {
+    let flash_range = flash_range_from_linker();
+    Storage::new(ariel_os_nvm_driver::lock().await, flash_range)
 }

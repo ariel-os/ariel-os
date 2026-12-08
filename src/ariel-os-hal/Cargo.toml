@@ -127,11 +127,11 @@ hwrng = [
   "ariel-os-stm32/hwrng",
 ]
 
-storage = [
-  #"ariel-os-esp/storage",
-  "ariel-os-nrf/storage",
-  "ariel-os-rp/storage",
-  "ariel-os-stm32/storage",
+nvm-driver = [
+  #"ariel-os-esp/nvm-driver",
+  "ariel-os-nrf/nvm-driver",
+  "ariel-os-rp/nvm-driver",
+  "ariel-os-stm32/nvm-driver",
 ]
 
 threading = [

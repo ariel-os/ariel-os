@@ -30,9 +30,9 @@ pub mod spi;
 #[cfg(feature = "uart")]
 pub mod uart;
 
-#[cfg(feature = "storage")]
+#[cfg(feature = "nvm-driver")]
 #[doc(hidden)]
-pub mod storage;
+pub mod nvm;
 
 #[cfg(feature = "usb")]
 #[doc(hidden)]

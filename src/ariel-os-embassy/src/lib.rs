@@ -229,10 +229,14 @@ async fn init_task(mut peripherals: hal::OptionalPeripherals) {
     // Clock startup and entropy collection may lend themselves to parallelization, provided that
     // doesn't impact runtime RAM or flash use.
 
+    // This must be run before the storage initialization.
+    #[cfg(feature = "nvm-driver")]
+    ariel_os_nvm_driver::init(&mut peripherals);
+
     // Block on this Future to reduce the size of this startup task, which is statically
     // allocated.
     #[cfg(feature = "storage")]
-    embassy_futures::block_on(ariel_os_storage::init(&mut peripherals));
+    embassy_futures::block_on(ariel_os_storage::init());
 
     #[cfg(all(feature = "usb", context = "nrf"))]
     hal::usb::init();

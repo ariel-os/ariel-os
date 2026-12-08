@@ -41,6 +41,7 @@ ariel-os-hal = { workspace = true }
 ariel-os-identity = { workspace = true }
 ariel-os-log = { workspace = true }
 ariel-os-macros = { workspace = true }
+ariel-os-nvm-driver = { workspace = true, optional = true }
 ariel-os-random = { workspace = true, optional = true }
 ariel-os-rt = { workspace = true }
 ariel-os-storage = { workspace = true, optional = true }
@@ -129,8 +130,11 @@ mdns = ["embassy-net?/mdns"]
 ## Enables support for multicast (for both IPv4 and/or IPv6 if enabled).
 multicast = ["embassy-net?/multicast"]
 
+## Enable read/write access to non-volatile memory.
+nvm-driver = ["dep:ariel-os-nvm-driver", "ariel-os-hal/nvm-driver"]
+
 ## Enable storage support [`ariel-os::storage`].
-storage = ["dep:ariel-os-storage", "ariel-os-hal/storage", "time"]
+storage = ["dep:ariel-os-storage", "nvm-driver", "time"]
 
 # NOTE: `time` is only needed on RP.
 debug-uart = ["time"]
