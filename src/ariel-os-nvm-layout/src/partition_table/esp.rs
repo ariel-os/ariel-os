@@ -101,3 +101,35 @@ fn generate_partition_table(inputs: &Inputs) -> String {
     let layout = memory.resolve_layout().unwrap();
     layout.into_esp_partition().to_csv().unwrap()
 }
+
+#[cfg(test)]
+mod tests {
+    use insta::assert_snapshot;
+
+    use super::*;
+
+    const KIBIBYTE: u64 = 1024;
+
+    #[test]
+    fn partition_table_esp32_s3_wroom_1() {
+        let nvm = Nvm {
+            total_size: 4096 * KIBIBYTE,
+            start_address: 0x0,
+            page_size: 4096,
+        };
+
+        let inputs = Inputs {
+            nvm,
+        };
+
+        let partition_table = generate_partition_table(&inputs);
+
+        assert_snapshot!(partition_table, @"
+        # ESP-IDF Partition Table
+        # Name,Type,SubType,Offset,Size,Flags
+        nvs,data,nvs,0x9000,0x6000,
+        phy_init,data,phy,0xf000,0x1000,
+        factory,app,factory,0x10000,0x3f0000,
+        ");
+    }
+}
