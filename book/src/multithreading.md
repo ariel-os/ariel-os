@@ -28,7 +28,7 @@ To disable multicore, disable the `multi-core` [laze module][laze-modules-book].
 > Porting single-core applications to support multicore requires no changes to them.
 
 > [!WARNING]
-> Ariel OS used to support multicore on ESP32-S3.
+> Ariel OS has multicore support for the ESP32 and ESP32-S3.
 > This is currently disabled because peripheral instances from esp-hal have to be pinned
 > to the core they've been initialized on, which Ariel OS's abstractions currently cannot
 > model.
