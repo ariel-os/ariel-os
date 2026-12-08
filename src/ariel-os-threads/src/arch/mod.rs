@@ -48,6 +48,8 @@ cfg_select! {
     context = "riscv" => {
         mod riscv;
         pub use riscv::Cpu;
+        #[cfg(feature = "multi-core")]
+        pub(crate) use riscv::request_switch_on;
     }
     context = "xtensa" => {
         mod xtensa;

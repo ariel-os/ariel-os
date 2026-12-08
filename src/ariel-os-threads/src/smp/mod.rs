@@ -59,7 +59,13 @@ cfg_select! {
         mod rp;
         pub use rp::Chip;
     }
-    any(context = "esp32", context = "esp32s3") => {
+    any(
+        context = "esp32",
+        context = "esp32h4",
+        context = "esp32p4",
+        context = "esp32s3",
+        context = "esp32s31",
+    ) => {
         mod esp;
         pub use esp::Chip;
     }
