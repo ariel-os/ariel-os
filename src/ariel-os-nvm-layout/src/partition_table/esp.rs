@@ -57,8 +57,7 @@ pub fn gen_esp_partition_table(inputs: &Inputs) {
 
 #[expect(clippy::missing_panics_doc)]
 fn generate_partition_table(inputs: &Inputs) -> String {
-    use esp_idf_part::{AppType, DataType, Type};
-    use memsolve::{Memory, chip::Chip, section::Section};
+    use esp_idf_part::{AppType, DataType, Flags, Partition, PartitionTable, SubType, Type};
 
     // Includes the bootloader and partition table.
     // [2] uses this total number on all esp chips.
@@ -70,36 +69,47 @@ fn generate_partition_table(inputs: &Inputs) -> String {
     nvm.start_address += ESP_NVM_RESERVED_BYTES;
     nvm.total_size -= ESP_NVM_RESERVED_BYTES;
 
-    let chip = Chip::new(nvm.page_size, nvm.start_address, nvm.total_size).unwrap();
+    let mut space_left: u32 = nvm.total_size.try_into().unwrap();
 
-    // define NVM layout
-    let mut memory = Memory::new(chip);
+    let mut partitions = Vec::new();
 
-    memory.add_section(
-        Section::new("nvs")
-            .unwrap()
-            .set_size(0x6000)
-            .set_address(nvm.start_address)
-            .add_esp_metadata(Type::Data, DataType::Nvs),
-    );
-    memory.add_section(
-        Section::new("phy_init")
-            .unwrap()
-            .set_size(0x1000)
-            .set_address(0xf000)
-            .add_esp_metadata(Type::Data, DataType::Phy),
-    );
-    memory.add_section(
-        Section::new("factory")
-            .unwrap()
-            .set_maximize(true)
-            // The alignment needs to be 0x10000, see [1].
-            // We believe this is due to NVS MMU limitations.
-            .set_address_align(0x10000)
-            .add_esp_metadata(Type::App, AppType::Factory),
-    );
-    let layout = memory.resolve_layout().unwrap();
-    layout.into_esp_partition().to_csv().unwrap()
+    let partition_length = 0x6000;
+    partitions.push(Partition::new(
+        "nvs",
+        Type::Data,
+        SubType::Data(DataType::Nvs),
+        u32::try_from(nvm.start_address).unwrap(),
+        partition_length,
+        Flags::empty(),
+    ));
+    space_left -= partition_length;
+
+    let partition_length = 0x1000;
+    partitions.push(Partition::new(
+        "phy_init",
+        Type::Data,
+        SubType::Data(DataType::Phy),
+        0xf000,
+        0x1000,
+        Flags::empty(),
+    ));
+    space_left -= partition_length;
+
+    let partition_length = space_left;
+    partitions.push(Partition::new(
+        "factory",
+        Type::App,
+        SubType::App(AppType::Factory),
+        // The alignment needs to be 0x10000, see [1].
+        // We believe this is due to NVS MMU limitations.
+        0x10000,
+        partition_length,
+        Flags::empty(),
+    ));
+
+    let partition_table = PartitionTable::new(partitions);
+
+    partition_table.to_csv().unwrap()
 }
 
 #[cfg(test)]
@@ -118,9 +128,7 @@ mod tests {
             page_size: 4096,
         };
 
-        let inputs = Inputs {
-            nvm,
-        };
+        let inputs = Inputs { nvm };
 
         let partition_table = generate_partition_table(&inputs);
 
