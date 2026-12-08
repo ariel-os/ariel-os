@@ -52,6 +52,8 @@ cfg_select! {
     context = "xtensa" => {
         mod xtensa;
         pub use xtensa::Cpu;
+        #[cfg(feature = "multi-core")]
+        pub(crate) use xtensa::request_switch_on;
     }
     context = "native" => {
         mod native;
