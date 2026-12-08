@@ -12,7 +12,7 @@ use esp_hal::{
 };
 use portable_atomic::{AtomicBool, Ordering};
 
-use crate::{Arch, SCHEDULER, cleanup};
+use crate::{Arch, CORE_COUNT, SCHEDULER, cleanup};
 
 const CONTEXT_SWITCH_STACKSIZE: usize = ariel_os_utils::usize_from_env_or!(
     "CONFIG_CONTEXT_SWITCH_STACKSIZE",
@@ -26,10 +26,15 @@ const _: () = assert!(CONTEXT_SWITCH_STACKSIZE.is_multiple_of(16));
 #[repr(C, align(16))]
 struct SwitchStack([u8; CONTEXT_SWITCH_STACKSIZE]);
 
-static mut SWITCH_STACK: SwitchStack = SwitchStack([0; CONTEXT_SWITCH_STACKSIZE]);
+static mut SWITCH_STACKS: [SwitchStack; CORE_COUNT] =
+    [const { SwitchStack([0; CONTEXT_SWITCH_STACKSIZE]) }; CORE_COUNT];
 
-/// Whether the context-switch handler has been registered with esp-hal.
-static STARTED: AtomicBool = AtomicBool::new(false);
+/// Whether each core has registered its context-switch handler with esp-hal.
+static STARTED: [AtomicBool; CORE_COUNT] = [const { AtomicBool::new(false) }; CORE_COUNT];
+
+/// Whether each core has a context switch requested that its handler has not started yet.
+#[cfg(feature = "multi-core")]
+static SWITCH_PENDING: [AtomicBool; CORE_COUNT] = [const { AtomicBool::new(false) }; CORE_COUNT];
 
 // Exception mode. Restoring a context restores an exception context, so threads need this set.
 const PS_EXCM: u32 = 1 << 4;
@@ -50,10 +55,17 @@ impl Arch for Cpu {
     const IDLE_THREAD_STACK_SIZE: usize = 2048;
 
     fn schedule() {
-        // Before `start_threading()`, the switch would have no handler. Threading start-up
-        // requests a switch anyway.
-        if STARTED.load(Ordering::Acquire) {
-            request_context_switch(EspCpu::current());
+        cfg_select! {
+            feature = "multi-core" => {
+                request_switch_on(EspCpu::current());
+            }
+            _ => {
+                // Before `start_threading()`, the switch would have no handler. Threading
+                // start-up requests a switch anyway.
+                if STARTED[0].load(Ordering::Acquire) {
+                    request_context_switch(EspCpu::current());
+                }
+            }
         }
     }
 
@@ -99,14 +111,13 @@ impl Arch for Cpu {
 
     fn start_threading() {
         let core = EspCpu::current();
-        // SAFETY: the switch stack is only used by the context switch of this core, and its
-        // end is aligned to 16 bytes. `context_switch` returns a context the CPU can run. This is
-        // the only place registering the handler.
+        // SAFETY: each core uses only its own switch stack, whose end is aligned to 16 bytes.
+        // `context_switch` returns a context the CPU can run. Each core calls this once.
         unsafe {
-            set_context_switch_stack(core, &raw mut SWITCH_STACK.0);
+            set_context_switch_stack(core, &raw mut SWITCH_STACKS[core as usize].0);
             set_context_switch_handler(core, context_switch);
         }
-        STARTED.store(true, Ordering::Release);
+        STARTED[core as usize].store(true, Ordering::Release);
 
         Self::schedule();
     }
@@ -114,6 +125,23 @@ impl Arch for Cpu {
     fn wfi() {
         unsafe { core::arch::asm!("waiti 0") };
     }
+}
+
+/// Requests a context switch on `core`.
+///
+/// Returns `false` if a requested switch on `core` has not started yet. That switch may not see
+/// the latest runqueue change, so the caller should also request a switch on another core.
+#[cfg(feature = "multi-core")]
+pub(crate) fn request_switch_on(core: EspCpu) -> bool {
+    // A core without a handler yet schedules once it starts threading.
+    if !STARTED[core as usize].load(Ordering::Acquire) {
+        return true;
+    }
+    if SWITCH_PENDING[core as usize].swap(true, Ordering::AcqRel) {
+        return false;
+    }
+    request_context_switch(core);
+    true
 }
 
 /// Probes the runqueue for the next thread and switches context if needed.
@@ -127,6 +155,10 @@ impl Arch for Cpu {
 /// Panics when the scheduler returned no task to switch to, this means idle threads are not enabled.
 #[esp_hal::ram]
 extern "C" fn context_switch(saved: *mut TrapFrame, next: *mut TrapFrame) -> *mut TrapFrame {
+    // Cleared before reading the runqueue, so that later changes request another switch.
+    #[cfg(feature = "multi-core")]
+    SWITCH_PENDING[EspCpu::current() as usize].store(false, Ordering::Release);
+
     SCHEDULER.with_mut(|mut scheduler| {
         #[cfg(feature = "multi-core")]
         scheduler.add_current_thread_to_rq();
