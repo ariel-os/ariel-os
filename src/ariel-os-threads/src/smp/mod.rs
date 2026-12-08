@@ -59,9 +59,9 @@ cfg_select! {
         mod rp;
         pub use rp::Chip;
     }
-    context = "esp32s3" => {
-        mod esp32s3;
-        pub use esp32s3::Chip;
+    any(context = "esp32", context = "esp32s3") => {
+        mod esp;
+        pub use esp::Chip;
     }
     _ => {
         use crate::{Arch as _, Cpu};
