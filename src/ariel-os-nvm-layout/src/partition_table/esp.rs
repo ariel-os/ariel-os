@@ -4,6 +4,10 @@ use ariel_os_buildutils::env_var_and_rerun_if_changed;
 
 use crate::Nvm;
 
+pub struct Inputs {
+    pub nvm: Nvm,
+}
+
 /// Generate the esp32 partition table.
 ///
 /// This is the esp-idf default bootloader setup.
@@ -14,7 +18,45 @@ use crate::Nvm;
 /// # Panics
 /// Panics if called outside of a known laze context.
 #[cfg(feature = "esp-partition")]
-pub fn gen_esp_partition_table() {
+pub fn gen_esp_partition_table(inputs: &Inputs) {
+    let partition_table = generate_partition_table(inputs);
+
+    // Construct a canonical path below `$OUT_DIR/ to put ${app}-partitions.csv`.
+    // This needs to match what `laze` expects.
+    // TODO: encoding ${app} here actually format!es a rerun for every application,
+    // as that obviously changes for every application.
+    let path = {
+        let filename = format!(
+            "{}-partitions.csv",
+            env_var_and_rerun_if_changed("CONFIG_APPLICATION").unwrap()
+        );
+
+        let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+
+        // Cargo 1.100 uses `<crate>/hash/out`, pre-1.100 uses `<crate>-hash/out`.
+        // This beast checks if <out>/../../ equals `ariel-os-rt` and selects which variant we're
+        // on based on that.
+        let n = match out_dir
+            .ancestors()
+            .nth(2)
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .as_ref()
+        {
+            "ariel-os-rt" => 4,
+            _ => 3,
+        };
+
+        out_dir.ancestors().nth(n).unwrap().join(filename)
+    };
+
+    std::fs::write(path, partition_table).unwrap();
+}
+
+#[expect(clippy::missing_panics_doc)]
+fn generate_partition_table(inputs: &Inputs) -> String {
     use esp_idf_part::{AppType, DataType, Type};
     use memsolve::{Memory, chip::Chip, section::Section};
 
@@ -22,8 +64,7 @@ pub fn gen_esp_partition_table() {
     // [2] uses this total number on all esp chips.
     const ESP_NVM_RESERVED_BYTES: u64 = 0x9000;
 
-    // Gather chip NVM config
-    let mut nvm = Nvm::from_env();
+    let mut nvm = inputs.nvm;
 
     // apply esp-idf default bootloader & partition table gap
     nvm.start_address += ESP_NVM_RESERVED_BYTES;
@@ -58,38 +99,5 @@ pub fn gen_esp_partition_table() {
             .add_esp_metadata(Type::App, AppType::Factory),
     );
     let layout = memory.resolve_layout().unwrap();
-    let partition_table = layout.into_esp_partition().to_csv().unwrap();
-
-    // Construct a canonical path below `$OUT_DIR/ to put ${app}-partitions.csv`.
-    // This needs to match what `laze` expects.
-    // TODO: encoding ${app} here actually format!es a rerun for every application,
-    // as that obviously changes for every application.
-    let path = {
-        let filename = format!(
-            "{}-partitions.csv",
-            env_var_and_rerun_if_changed("CONFIG_APPLICATION").unwrap()
-        );
-
-        let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
-
-        // Cargo 1.100 uses `<crate>/hash/out`, pre-1.100 uses `<crate>-hash/out`.
-        // This beast checks if <out>/../../ equals `ariel-os-rt` and selects which variant we're
-        // on based on that.
-        let n = match out_dir
-            .ancestors()
-            .nth(2)
-            .unwrap()
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .as_ref()
-        {
-            "ariel-os-rt" => 4,
-            _ => 3,
-        };
-
-        out_dir.ancestors().nth(n).unwrap().join(filename)
-    };
-
-    std::fs::write(path, partition_table).unwrap();
+    layout.into_esp_partition().to_csv().unwrap()
 }
