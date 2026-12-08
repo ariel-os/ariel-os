@@ -476,6 +476,9 @@ contexts:
       CHIP_NVM_SIZE_BYTES: "$(2048 * 1024)"
       CHIP_NVM_START_ADDRESS: "0x0"
       CHIP_NVM_PAGE_SIZE_BYTES: "4096"
+      CARGO_ENV:
+        # esp-hal's main stack is Ariel OS' ISR stack, sized by `CONFIG_ISR_STACKSIZE`.
+        - ESP_HAL_CONFIG_ENSURE_MAIN_STACK_MINIMUM=${CONFIG_ISR_STACKSIZE}
 
   - name: esp32
     parent: esp

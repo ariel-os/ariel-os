@@ -17,7 +17,7 @@ version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d122413f284cf2d62fb1b7db97e02edb8cda96d769b16e443a4f6195e35662b0"
 dependencies = [
- "crypto-common",
+ "crypto-common 0.1.6",
  "generic-array 0.14.7",
 ]
 
@@ -29,7 +29,7 @@ checksum = "b169f7a6d4742236a0a00c541b845991d0ac43e546831af1249753ab4c3aa3a0"
 dependencies = [
  "cfg-if",
  "cipher 0.4.4",
- "cpufeatures",
+ "cpufeatures 0.2.17",
 ]
 
 [[package]]
@@ -42,7 +42,7 @@ dependencies = [
  "aes",
  "cipher 0.4.4",
  "ctr 0.9.2",
- "ghash",
+ "ghash 0.5.1",
  "subtle",
 ]
 
@@ -121,8 +121,8 @@ dependencies = [
  "embedded-alloc",
  "embedded-test",
  "esp-alloc",
+ "esp-bootloader-esp-idf",
  "esp-hal",
- "esp-metadata-generated",
 ]
 
 [[package]]
@@ -256,7 +256,7 @@ dependencies = [
  "embassy-time",
  "embedded-hal 1.0.0",
  "embedded-hal-async",
- "fugit",
+ "fugit 0.3.7",
  "static_cell",
  "trouble-host",
 ]
@@ -289,7 +289,8 @@ dependencies = [
  "esp-radio-rtos-driver",
  "esp-rom-sys",
  "esp-sync",
- "fugit",
+ "fugit 0.3.7",
+ "linkme",
  "paste",
  "portable-atomic",
  "static_cell",
@@ -374,7 +375,7 @@ dependencies = [
  "embedded-hal-async",
  "getrandom 0.2.16",
  "rand 0.9.2",
- "sha2",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -996,6 +997,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "block-buffer"
+version = "0.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b0f73270c90b44a606fe795a9343b4dcdde2ba004e100a2657480afc6c70dfd7"
+dependencies = [
+ "hybrid-array",
+]
+
+[[package]]
 name = "block-device-driver"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1026,6 +1036,17 @@ dependencies = [
  "embedded-io-async 0.7.0",
  "futures-intrusive",
  "heapless 0.8.0",
+]
+
+[[package]]
+name = "bt-hci-transport"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2ffb9819c69cf88877f5eebc8c5ade0ab50f2bf9475bbb3eb714d66c55b0cb64"
+dependencies = [
+ "defmt 1.1.1",
+ "embedded-io 0.7.1",
+ "embedded-io-async 0.7.0",
 ]
 
 [[package]]
@@ -1213,7 +1234,7 @@ checksum = "c3613f74bd2eac03dad61bd53dbe620703d4371614fe0bc3b9f04dd36fe4e818"
 dependencies = [
  "cfg-if",
  "cipher 0.4.4",
- "cpufeatures",
+ "cpufeatures 0.2.17",
 ]
 
 [[package]]
@@ -1255,7 +1276,7 @@ version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
 dependencies = [
- "crypto-common",
+ "crypto-common 0.1.6",
  "inout",
  "zeroize",
 ]
@@ -1270,6 +1291,12 @@ dependencies = [
  "libc",
  "libloading",
 ]
+
+[[package]]
+name = "cmov"
+version = "0.5.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
 name = "coap-blinky"
@@ -1559,10 +1586,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpubits"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae"
+
+[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "cpufeatures"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
 dependencies = [
  "libc",
 ]
@@ -1632,6 +1674,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "crypto-common"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
+dependencies = [
+ "hybrid-array",
+]
+
+[[package]]
 name = "csv"
 version = "1.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1671,15 +1722,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "ctutils"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7d5515a3834141de9eafb9717ad39eea8247b5674e6066c404e8c4b365d2a29e"
+dependencies = [
+ "cmov",
+]
+
+[[package]]
 name = "curve25519-dalek"
 version = "4.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "97fb8b7c4503de7d6ae7b42ab72a5a59857b4c937ec27a3d4539dba95b5ab2be"
 dependencies = [
  "cfg-if",
- "cpufeatures",
+ "cpufeatures 0.2.17",
  "curve25519-dalek-derive",
- "digest",
+ "digest 0.10.7",
  "fiat-crypto",
  "rustc_version 0.4.1",
  "subtle",
@@ -1755,6 +1815,16 @@ dependencies = [
 
 [[package]]
 name = "darling"
+version = "0.21.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9cdf337090841a411e2a7f3deb9187445851f91b309c0c0a29e05f74a00a48c0"
+dependencies = [
+ "darling_core 0.21.3",
+ "darling_macro 0.21.3",
+]
+
+[[package]]
+name = "darling"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed17f5901b6630b993ca003def43f2f8ef4014fc13b047b57aad617ff32bc2ec"
@@ -1779,6 +1849,19 @@ dependencies = [
 
 [[package]]
 name = "darling_core"
+version = "0.21.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1247195ecd7e3c85f83c8d2a366e4210d588e802133e1e355180a9870b517ea4"
+dependencies = [
+ "fnv",
+ "ident_case",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.114",
+]
+
+[[package]]
+name = "darling_core"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6837e2cf7485aaae18f86181d2f0e9a7ed297a025e220aeabf63fdebd3a2ddff"
@@ -1797,6 +1880,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc34b93ccb385b40dc71c6fceac4b2ad23662c7eeb248cf10d529b7e055b6ead"
 dependencies = [
  "darling_core 0.20.11",
+ "quote",
+ "syn 2.0.114",
+]
+
+[[package]]
+name = "darling_macro"
+version = "0.21.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d38308df82d1080de0afee5d069fa14b0326a88c14f15c5ccda35b4a6c414c81"
+dependencies = [
+ "darling_core 0.21.3",
  "quote",
  "syn 2.0.114",
 ]
@@ -2009,10 +2103,20 @@ version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
 dependencies = [
- "block-buffer",
+ "block-buffer 0.10.4",
  "const-oid 0.9.6",
- "crypto-common",
+ "crypto-common 0.1.6",
  "subtle",
+]
+
+[[package]]
+name = "digest"
+version = "0.11.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
+dependencies = [
+ "block-buffer 0.12.2",
+ "crypto-common 0.2.2",
 ]
 
 [[package]]
@@ -2071,7 +2175,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee27f32b5c5292967d2d4a9d7f1e0b0aed2c15daded5a60300e4abb9d8020bca"
 dependencies = [
  "der 0.7.10",
- "digest",
+ "digest 0.10.7",
  "elliptic-curve",
  "rfc6979",
  "signature",
@@ -2094,7 +2198,7 @@ checksum = "70e796c081cee67dc755e1a36a0a172b897fab85fc3f6bc48307991f64e4eca9"
 dependencies = [
  "curve25519-dalek",
  "ed25519",
- "sha2",
+ "sha2 0.10.9",
  "subtle",
 ]
 
@@ -2112,7 +2216,7 @@ checksum = "b5e6043086bf7973472e0c7dff2142ea0b680d30e18d9cc40f267efbf222bd47"
 dependencies = [
  "base16ct",
  "crypto-bigint",
- "digest",
+ "digest 0.10.7",
  "ff",
  "generic-array 0.14.7",
  "group",
@@ -2390,20 +2494,6 @@ dependencies = [
 
 [[package]]
 name = "embassy-sync"
-version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d2c8cdff05a7a51ba0087489ea44b0b1d97a296ca6b1d6d1a33ea7423d34049"
-dependencies = [
- "cfg-if",
- "critical-section",
- "embedded-io-async 0.6.1",
- "futures-sink",
- "futures-util",
- "heapless 0.8.0",
-]
-
-[[package]]
-name = "embassy-sync"
 version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "73974a3edbd0bd286759b3d483540f0ebef705919a5f56f4fc7709066f71689b"
@@ -2429,6 +2519,21 @@ dependencies = [
  "futures-core",
  "futures-sink",
  "heapless 0.9.3",
+]
+
+[[package]]
+name = "embassy-sync"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "23c06913a13bb2873162c05f7177f2f59c4835808a829c7c7315588463ae1c53"
+dependencies = [
+ "critical-section",
+ "defmt 1.1.1",
+ "embedded-io-async 0.7.0",
+ "futures-core",
+ "futures-sink",
+ "heapless 0.9.3",
+ "mutex-traits",
 ]
 
 [[package]]
@@ -2730,7 +2835,7 @@ dependencies = [
  "aes-gcm",
  "const-oid 0.10.2",
  "der 0.8.0",
- "digest",
+ "digest 0.10.7",
  "ecdsa",
  "ed25519-dalek",
  "embedded-io 0.7.1",
@@ -2744,7 +2849,7 @@ dependencies = [
  "p384",
  "portable-atomic",
  "rand_core 0.6.4",
- "sha2",
+ "sha2 0.10.9",
  "signature",
  "typenum",
 ]
@@ -2775,9 +2880,9 @@ dependencies = [
 
 [[package]]
 name = "enumset"
-version = "1.1.6"
+version = "1.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "11a6b7c3d347de0a9f7bfd2f853be43fe32fa6fac30c70f6d6d67a1e936b87ee"
+checksum = "2e6bd2d7c76d078cd7a460fa169f778c42c026fe16d90e37d7a45d37181bdce5"
 dependencies = [
  "defmt 1.1.1",
  "enumset_derive",
@@ -2785,11 +2890,11 @@ dependencies = [
 
 [[package]]
 name = "enumset_derive"
-version = "0.11.0"
+version = "0.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6da3ea9e1d1a3b1593e15781f930120e72aa7501610b2f82e5b6739c72e8eac5"
+checksum = "f60587c2044cabd91c4d4c73e3912e9f1ea7d76905f31c7eec51869305dae044"
 dependencies = [
- "darling 0.20.11",
+ "darling 0.21.3",
  "proc-macro2",
  "quote",
  "syn 2.0.114",
@@ -2813,14 +2918,14 @@ dependencies = [
 
 [[package]]
 name = "esp-alloc"
-version = "0.10.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.12.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
  "allocator-api2",
- "cfg-if",
  "document-features",
  "enumset",
  "esp-config",
+ "esp-metadata-generated",
  "esp-sync",
  "linked_list_allocator",
  "rlsf",
@@ -2828,24 +2933,24 @@ dependencies = [
 
 [[package]]
 name = "esp-bootloader-esp-idf"
-version = "0.5.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.7.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
- "cfg-if",
  "document-features",
- "embedded-storage",
  "esp-config",
+ "esp-hal",
  "esp-hal-procmacros",
  "esp-metadata-generated",
  "esp-rom-sys",
  "jiff",
+ "sha2 0.11.0",
  "strum",
 ]
 
 [[package]]
 name = "esp-config"
-version = "0.7.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.9.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
  "document-features",
  "esp-metadata-generated",
@@ -2856,23 +2961,24 @@ dependencies = [
 
 [[package]]
 name = "esp-hal"
-version = "1.1.1"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "1.3.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
  "bitfield 0.19.4",
- "bitflags 2.13.2",
  "bytemuck",
- "cfg-if",
  "critical-section",
  "defmt 1.1.1",
  "delegate",
- "digest",
+ "digest 0.10.7",
+ "digest 0.11.3",
  "document-features",
  "embassy-embedded-hal",
  "embassy-futures",
+ "embassy-net-driver",
  "embassy-sync 0.8.0",
+ "embassy-sync 0.9.0",
  "embassy-usb-driver",
- "embassy-usb-synopsys-otg 0.3.3",
+ "embassy-usb-synopsys-otg 0.4.0",
  "embedded-can",
  "embedded-hal 1.0.0",
  "embedded-hal-async",
@@ -2887,7 +2993,6 @@ dependencies = [
  "esp-riscv-rt",
  "esp-rom-sys",
  "esp-sync",
- "esp-synopsys-usb-otg",
  "esp32",
  "esp32c2",
  "esp32c3",
@@ -2895,11 +3000,16 @@ dependencies = [
  "esp32c6",
  "esp32c61",
  "esp32h2",
+ "esp32h4",
+ "esp32p4",
  "esp32s2",
  "esp32s3",
- "fugit",
+ "esp32s31",
+ "fugit 0.5.0",
+ "ghash 0.6.0",
  "instability",
  "log",
+ "mutex-traits",
  "nb 1.1.0",
  "optfield",
  "paste",
@@ -2908,18 +3018,21 @@ dependencies = [
  "rand_core 0.6.4",
  "rand_core 0.9.3",
  "riscv",
+ "sdio",
  "sha1",
- "sha2",
+ "sha2 0.11.0",
+ "static_cell",
  "strum",
  "ufmt-write",
+ "xarxa-driver",
  "xtensa-lx",
  "xtensa-lx-rt",
 ]
 
 [[package]]
 name = "esp-hal-procmacros"
-version = "0.22.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.24.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
  "document-features",
  "object",
@@ -2950,18 +3063,19 @@ dependencies = [
 
 [[package]]
 name = "esp-metadata-generated"
-version = "0.4.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.7.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
+dependencies = [
+ "somni-template",
+]
 
 [[package]]
 name = "esp-phy"
-version = "0.2.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.3.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
- "cfg-if",
  "defmt 1.1.1",
  "document-features",
- "embassy-sync 0.8.0",
  "esp-config",
  "esp-hal",
  "esp-metadata-generated",
@@ -2989,8 +3103,8 @@ dependencies = [
 
 [[package]]
 name = "esp-println"
-version = "0.17.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.19.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
  "defmt 1.1.1",
  "document-features",
@@ -3002,17 +3116,17 @@ dependencies = [
 
 [[package]]
 name = "esp-radio"
-version = "0.18.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "1.0.0-beta.2"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
  "allocator-api2",
  "bt-hci",
- "cfg-if",
+ "bt-hci-transport",
  "defmt 1.1.1",
  "docsplay",
  "document-features",
  "embassy-net-driver",
- "embassy-sync 0.8.0",
+ "embassy-sync 0.9.0",
  "embedded-io 0.6.1",
  "embedded-io 0.7.1",
  "embedded-io-async 0.6.1",
@@ -3034,8 +3148,10 @@ dependencies = [
  "esp-wifi-sys-esp32c6",
  "esp-wifi-sys-esp32c61",
  "esp-wifi-sys-esp32h2",
+ "esp-wifi-sys-esp32h4",
  "esp-wifi-sys-esp32s2",
  "esp-wifi-sys-esp32s3",
+ "esp-wifi-sys-esp32s31",
  "esp32",
  "esp32c2",
  "esp32c3",
@@ -3045,7 +3161,6 @@ dependencies = [
  "esp32h2",
  "esp32s2",
  "esp32s3",
- "heapless 0.9.3",
  "ieee802154",
  "instability",
  "log",
@@ -3053,15 +3168,15 @@ dependencies = [
  "num-traits",
  "portable-atomic",
  "portable_atomic_enum",
+ "xarxa-driver",
  "xtensa-lx-rt",
 ]
 
 [[package]]
 name = "esp-radio-rtos-driver"
-version = "0.3.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.5.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
- "cfg-if",
  "defmt 1.1.1",
  "esp-sync",
  "log",
@@ -3070,8 +3185,8 @@ dependencies = [
 
 [[package]]
 name = "esp-riscv-rt"
-version = "0.14.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.16.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
  "defmt 1.1.1",
  "document-features",
@@ -3081,10 +3196,9 @@ dependencies = [
 
 [[package]]
 name = "esp-rom-sys"
-version = "0.1.4"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.1.6"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
- "cfg-if",
  "document-features",
  "esp-metadata-generated",
  "esp32",
@@ -3100,38 +3214,23 @@ dependencies = [
 
 [[package]]
 name = "esp-sync"
-version = "0.2.1"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.4.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
- "cfg-if",
  "defmt 1.1.1",
  "document-features",
- "embassy-sync 0.6.2",
- "embassy-sync 0.7.2",
  "embassy-sync 0.8.0",
+ "esp-hal-procmacros",
  "esp-metadata-generated",
+ "mutex-traits",
  "riscv",
  "xtensa-lx",
 ]
 
 [[package]]
-name = "esp-synopsys-usb-otg"
-version = "0.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8938451cb19032f13365328ea66ab38c8d16deecdf322067442297110eb74468"
-dependencies = [
- "critical-section",
- "embedded-hal 0.2.7",
- "ral-registers",
- "usb-device",
- "vcell",
-]
-
-[[package]]
 name = "esp-wifi-sys-esp32"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2556f38f5292d9735d4e156e276815fc001c9a0a2be0544a575c5fb867129d24"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
 dependencies = [
  "defmt 1.1.1",
  "log",
@@ -3139,9 +3238,8 @@ dependencies = [
 
 [[package]]
 name = "esp-wifi-sys-esp32c2"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4b3eb3435dae84de611d4384639e61eed862818223e93fa70c525cb6a70127f"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
 dependencies = [
  "defmt 1.1.1",
  "log",
@@ -3149,9 +3247,8 @@ dependencies = [
 
 [[package]]
 name = "esp-wifi-sys-esp32c3"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b290846b53db9a3965866964260220b67f2c41cc2dbc0b377e7136239fe168a7"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
 dependencies = [
  "defmt 1.1.1",
  "log",
@@ -3159,15 +3256,17 @@ dependencies = [
 
 [[package]]
 name = "esp-wifi-sys-esp32c5"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "039337bdc50a40335ed01598e83053164426fed82817492719513d922dcc3592"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
+dependencies = [
+ "defmt 1.1.1",
+ "log",
+]
 
 [[package]]
 name = "esp-wifi-sys-esp32c6"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57649401fc2f906a16e2268de88693724a125adcd0eba89b594a157affcee2d5"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
 dependencies = [
  "defmt 1.1.1",
  "log",
@@ -3175,15 +3274,26 @@ dependencies = [
 
 [[package]]
 name = "esp-wifi-sys-esp32c61"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac5e79401e84dc2715569271782fb4c34059e175e4835c2f3f92ff8df5e519c8"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
+dependencies = [
+ "defmt 1.1.1",
+ "log",
+]
 
 [[package]]
 name = "esp-wifi-sys-esp32h2"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5cf1be2e311f4b4e75b5507c6b007ffc3fcb8c6cb57f83cc6a9569ecdcf58484"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
+dependencies = [
+ "defmt 1.1.1",
+ "log",
+]
+
+[[package]]
+name = "esp-wifi-sys-esp32h4"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
 dependencies = [
  "defmt 1.1.1",
  "log",
@@ -3191,9 +3301,8 @@ dependencies = [
 
 [[package]]
 name = "esp-wifi-sys-esp32s2"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c2a9a7f1bc51e7026c3012cda4f11d8799e5e0c0bb3be85797462219def6c26e"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
 dependencies = [
  "defmt 1.1.1",
  "log",
@@ -3201,9 +3310,17 @@ dependencies = [
 
 [[package]]
 name = "esp-wifi-sys-esp32s3"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5d8321f44b57d8112cbd8607cc83b85783b9195289acb45532728e3e229e7786"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
+dependencies = [
+ "defmt 1.1.1",
+ "log",
+]
+
+[[package]]
+name = "esp-wifi-sys-esp32s31"
+version = "0.3.0"
+source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=34d9bb1#34d9bb19fba5ec5fa8a68d340a1081877bd88c97"
 dependencies = [
  "defmt 1.1.1",
  "log",
@@ -3211,9 +3328,9 @@ dependencies = [
 
 [[package]]
 name = "esp32"
-version = "0.40.2"
+version = "0.43.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5726e07689249d1a2cb7c492077bc424837fb68a64f7eb5d46569325352e9428"
+checksum = "72ddbdc27ce06bcd2898e3cd34d71bebe18aef6684f77cf72dd8cba222ed31b8"
 dependencies = [
  "defmt 1.1.1",
  "vcell",
@@ -3221,9 +3338,9 @@ dependencies = [
 
 [[package]]
 name = "esp32c2"
-version = "0.29.2"
+version = "0.32.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ef0b623533bbaa37e348c18b6b41cfd5b47c3cb64a4b9e44f0295941d62aa2e"
+checksum = "9b5f85f026f5eafc92ea2827cae7c2b38aadadc0fd33da5499695879bb18b981"
 dependencies = [
  "defmt 1.1.1",
  "vcell",
@@ -3231,9 +3348,9 @@ dependencies = [
 
 [[package]]
 name = "esp32c3"
-version = "0.32.2"
+version = "0.35.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "21e89ed62cf6c043a6d29c520b02a13b359ec8a75d67b65d4330ed717d15fe97"
+checksum = "2bad556c1b5f0c3f5a0ec261f5e7089827a2ca8ad3ad81dc58b5196c860dab18"
 dependencies = [
  "defmt 1.1.1",
  "vcell",
@@ -3241,9 +3358,9 @@ dependencies = [
 
 [[package]]
 name = "esp32c5"
-version = "0.2.2"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6f8ba56195df10224263c60ceb93b4578450019ee838b7338039a281117cb02"
+checksum = "7a4db39f2037ad227ac85d726f57eacd288b07b08ffdc9601e0c0f2e9cc89614"
 dependencies = [
  "defmt 1.1.1",
  "vcell",
@@ -3251,9 +3368,9 @@ dependencies = [
 
 [[package]]
 name = "esp32c6"
-version = "0.23.2"
+version = "0.26.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c58f34ff2633968c12125efc7f4f8f101078d5d34c7cb60eab82268db20986f9"
+checksum = "31762db540dfc9acaa691f4c9e6a6eb9a858ddde17aeafb632acbe01617aec5a"
 dependencies = [
  "defmt 1.1.1",
  "vcell",
@@ -3261,9 +3378,9 @@ dependencies = [
 
 [[package]]
 name = "esp32c61"
-version = "0.3.2"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a926616351b1edfdb50b7ea6451a8dff0c7515c6ceb687063af7d32b117ec0d"
+checksum = "27996899203495f7d0663d78241744ab532a1f0679ae294301d459001116da04"
 dependencies = [
  "defmt 1.1.1",
  "vcell",
@@ -3271,19 +3388,40 @@ dependencies = [
 
 [[package]]
 name = "esp32h2"
-version = "0.19.2"
+version = "0.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5bab026020ed4606ce113b6fde598dbc48f7eefcc46e9469ece77cc2b1aa4be"
+checksum = "11e12713baf8d9f2f49519b3d2d86bf37df32df22fa681081dfacdaa40aed4de"
 dependencies = [
  "defmt 1.1.1",
  "vcell",
 ]
 
 [[package]]
-name = "esp32s2"
-version = "0.31.2"
+name = "esp32h4"
+version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d0ad6f21cdf6ec7b06b7f7e0fbe51f0d975fd6a5fa67c3f8a5a910d3981af531"
+checksum = "13c228cf98712d23c133a4c7b1cc1724c4d32381e171594addc29c9cbf6bec8c"
+dependencies = [
+ "defmt 1.1.1",
+ "vcell",
+]
+
+[[package]]
+name = "esp32p4"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "34a20dbddb6f72d9e142ef2f301c28f52d566cde3fadcbb244ef960ba8a4bcf0"
+dependencies = [
+ "critical-section",
+ "defmt 0.3.100",
+ "vcell",
+]
+
+[[package]]
+name = "esp32s2"
+version = "0.34.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3789f0c4267a08de9636586bfb651f589ec787024569c16097bc1be5de47a280"
 dependencies = [
  "defmt 1.1.1",
  "vcell",
@@ -3291,10 +3429,21 @@ dependencies = [
 
 [[package]]
 name = "esp32s3"
-version = "0.35.2"
+version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b4b8c4e4d9f187553ecdb7173edec7b2deb2beea106eedefecdb1654b8ee25a"
+checksum = "93230d29aab0e399f82f8e3554d5bab42bee370842537e0b6fbdac23c313625c"
 dependencies = [
+ "defmt 1.1.1",
+ "vcell",
+]
+
+[[package]]
+name = "esp32s31"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c8ce1d7c68c1c2a672948bb430ed209b0db0d36633d310f8d61c199507041ccf"
+dependencies = [
+ "critical-section",
  "defmt 1.1.1",
  "vcell",
 ]
@@ -3443,7 +3592,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41b7942b8008547a00ed47550218a6d56314c9984b8ab969db62ecb87fbc13ff"
 dependencies = [
  "crc",
- "digest",
+ "digest 0.10.7",
  "embedded-io 0.7.1",
 ]
 
@@ -3532,6 +3681,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "17186ad64927d5ac8f02c1e77ccefa08ccd9eaa314d5a4772278aa204a22f7e7"
 dependencies = [
  "defmt 0.3.100",
+ "gcd",
+]
+
+[[package]]
+name = "fugit"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e88e2d6927cbdbbbdc85fc550cee539e63ae0f76445f13094833f63bb65b62f5"
+dependencies = [
+ "defmt 1.1.1",
  "gcd",
 ]
 
@@ -3714,7 +3873,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0d8a4362ccb29cb0b265253fb0a2728f592895ee6854fd9bc13f2ffda266ff1"
 dependencies = [
  "opaque-debug",
- "polyval",
+ "polyval 0.6.2",
+]
+
+[[package]]
+name = "ghash"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2eecf2d5dc9b66b732b97707a0210906b1d30523eb773193ab777c0c84b3e8d5"
+dependencies = [
+ "polyval 0.7.3",
+ "zeroize",
 ]
 
 [[package]]
@@ -3985,7 +4154,7 @@ version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
 dependencies = [
- "digest",
+ "digest 0.10.7",
 ]
 
 [[package]]
@@ -4024,6 +4193,15 @@ name = "httparse"
 version = "1.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
+
+[[package]]
+name = "hybrid-array"
+version = "0.4.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3944cf8cf766b40e2a1a333ee5e9b563f854d5fa49d6a8ca2764e97c6eddb214"
+dependencies = [
+ "typenum",
+]
 
 [[package]]
 name = "i2c-controller"
@@ -4278,7 +4456,7 @@ version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ecc2af9a1119c51f12a14607e783cb977bde58bc069ff0c3da1095e635d70654"
 dependencies = [
- "cpufeatures",
+ "cpufeatures 0.2.17",
 ]
 
 [[package]]
@@ -4305,7 +4483,7 @@ dependencies = [
  "lakers-shared",
  "p256",
  "rand_core 0.6.4",
- "sha2",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -4417,7 +4595,7 @@ dependencies = [
  "heapless 0.9.3",
  "hkdf",
  "hmac",
- "sha2",
+ "sha2 0.10.9",
  "typenum",
 ]
 
@@ -4546,7 +4724,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d89e7ee0cfbedfc4da3340218492196241d89eefb6dab27de5df917a6d2e78cf"
 dependencies = [
  "cfg-if",
- "digest",
+ "digest 0.10.7",
 ]
 
 [[package]]
@@ -4624,6 +4802,12 @@ name = "minimal-lexical"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
+
+[[package]]
+name = "mutex-traits"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3929f2b5633d29cf7b6624992e5f3c1e9334f1193423e12d17be4faf678cde3f"
 
 [[package]]
 name = "nb"
@@ -4952,7 +5136,7 @@ dependencies = [
  "ecdsa",
  "elliptic-curve",
  "primeorder",
- "sha2",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -4964,7 +5148,7 @@ dependencies = [
  "ecdsa",
  "elliptic-curve",
  "primeorder",
- "sha2",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -5236,9 +5420,9 @@ version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8159bd90725d2df49889a078b54f4f79e87f1f8a8444194cdca81d38f5393abf"
 dependencies = [
- "cpufeatures",
+ "cpufeatures 0.2.17",
  "opaque-debug",
- "universal-hash",
+ "universal-hash 0.5.1",
 ]
 
 [[package]]
@@ -5248,9 +5432,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9d1fe60d06143b2430aa532c94cfe9e29783047f06c0d7fd359a9a51b729fa25"
 dependencies = [
  "cfg-if",
- "cpufeatures",
+ "cpufeatures 0.2.17",
  "opaque-debug",
- "universal-hash",
+ "universal-hash 0.5.1",
+]
+
+[[package]]
+name = "polyval"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0fa31d631f2b2cb2a544d0aa321ce847a94764d701ca2becc411138b93d49cd"
+dependencies = [
+ "cpubits",
+ "cpufeatures 0.3.1",
+ "universal-hash 0.6.1",
+ "zeroize",
 ]
 
 [[package]]
@@ -5439,12 +5635,6 @@ name = "radium"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc33ff2d4973d518d823d61aa239014831e521c75da58e3df4840d3f47749d09"
-
-[[package]]
-name = "ral-registers"
-version = "0.1.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "46b71a9d9206e8b46714c74255adcaea8b11e0350c1d8456165073c3f75fc81a"
 
 [[package]]
 name = "rand"
@@ -5845,6 +6035,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdio"
+version = "0.5.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c3ae94230c2a14b626111b605585540b18bbd7d57504b1d1bb881369c70779aa"
+dependencies = [
+ "aligned",
+ "block-device-driver",
+ "embedded-hal 1.0.0",
+ "embedded-hal-async",
+]
+
+[[package]]
 name = "sdio-host"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6009,13 +6211,13 @@ dependencies = [
 
 [[package]]
 name = "sha1"
-version = "0.10.6"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e3bf829a2d51ab4a5ddf1352d8470c140cadc8301b2ae1789db023f01cedd6ba"
+checksum = "aacc4cc499359472b4abe1bf11d0b12e688af9a805fa5e3016f9a386dc2d0214"
 dependencies = [
  "cfg-if",
- "cpufeatures",
- "digest",
+ "cpufeatures 0.3.1",
+ "digest 0.11.3",
 ]
 
 [[package]]
@@ -6025,8 +6227,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
 dependencies = [
  "cfg-if",
- "cpufeatures",
- "digest",
+ "cpufeatures 0.2.17",
+ "digest 0.10.7",
+]
+
+[[package]]
+name = "sha2"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "446ba717509524cb3f22f17ecc096f10f4822d76ab5c0b9822c5f9c284e825f4"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.3.1",
+ "digest 0.11.3",
 ]
 
 [[package]]
@@ -6041,7 +6254,7 @@ version = "0.10.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "75872d278a8f37ef87fa0ddbda7802605cb18344497949862c0d4dcb291eba60"
 dependencies = [
- "digest",
+ "digest 0.10.7",
  "keccak",
 ]
 
@@ -6066,7 +6279,7 @@ version = "2.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77549399552de45a898a580c1b41d445bf730df867cc44e6c0233bbc4b8329de"
 dependencies = [
- "digest",
+ "digest 0.10.7",
  "rand_core 0.6.4",
 ]
 
@@ -6122,18 +6335,29 @@ dependencies = [
 
 [[package]]
 name = "somni-expr"
-version = "0.2.0"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ed9b7648d5e8b2df6c5e49940c54bcdd2b4dd71eafc6e8f1c714eb4581b0f53"
+checksum = "f024812d1302010ff9227b80650469e58a3ef129ec5fda36c7a0b6b14ce07371"
 dependencies = [
+ "indexmap",
  "somni-parser",
 ]
 
 [[package]]
 name = "somni-parser"
-version = "0.2.2"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a0f368519fc6c85fc1afdb769fb5a51123f6158013e143656e25a3485a0d401c"
+checksum = "4ba0fb59df288988d1f80eab8a0a32b18222e87b48d07b065c2f69cfc54d946c"
+
+[[package]]
+name = "somni-template"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f39bb07107650fb128f05f033a97212e946a3c0625cc729c97ed586bf7f226a3"
+dependencies = [
+ "somni-expr",
+ "somni-parser",
+]
 
 [[package]]
 name = "spi-loopback"
@@ -6252,7 +6476,7 @@ version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee749ac0511b9977bcd5d508641bae0045964e861a4dc3fb40131f2e8aeb0360"
 dependencies = [
- "fugit",
+ "fugit 0.3.7",
  "stm32f3",
  "stm32g4",
 ]
@@ -6939,8 +7163,18 @@ version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc1de2c688dc15305988b563c3854064043356019f97a4b46276fe734c4f07ea"
 dependencies = [
- "crypto-common",
+ "crypto-common 0.1.6",
  "subtle",
+]
+
+[[package]]
+name = "universal-hash"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4987bdc12753382e0bec4a65c50738ffaabc998b9cdd1f952fb5f39b0048a96"
+dependencies = [
+ "crypto-common 0.2.2",
+ "ctutils",
 ]
 
 [[package]]
@@ -7351,17 +7585,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "xarxa-driver"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "62f8d7643968c61ee94501a2ca16fe40d24354aeaa17168422000567056f9a15"
+dependencies = [
+ "defmt 1.1.1",
+ "document-features",
+]
+
+[[package]]
 name = "xtensa-lx"
 version = "0.13.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
  "critical-section",
 ]
 
 [[package]]
 name = "xtensa-lx-rt"
-version = "0.22.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+version = "0.24.0"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
  "defmt 1.1.1",
  "document-features",
@@ -7372,7 +7616,7 @@ dependencies = [
 [[package]]
 name = "xtensa-lx-rt-proc-macros"
 version = "0.5.0"
-source = "git+https://github.com/ariel-os/esp-hal?rev=415f00eca734fd0c8592e61041959af8893167bb#415f00eca734fd0c8592e61041959af8893167bb"
+source = "git+https://github.com/ariel-os/esp-hal?rev=72a6f3f0152e1c4b257f11e25f202935a021311b#72a6f3f0152e1c4b257f11e25f202935a021311b"
 dependencies = [
  "proc-macro2",
  "quote",
