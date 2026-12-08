@@ -13,15 +13,14 @@ ld-memory = { workspace = true, features = [
   "build-rs",
   "parse",
 ], optional = true }
-memsolve = { workspace = true, optional = true }
 
 [dev-dependencies]
 insta = "1"
 
 [features]
-esp-partition = ["dep:esp-idf-part", "dep:memsolve", "memsolve?/esp"]
+esp-partition = ["dep:esp-idf-part"]
 
-memory-x = ["dep:ld-memory", "dep:memsolve"]
+memory-x = ["dep:ld-memory"]
 
 [lints]
 workspace = true

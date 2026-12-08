@@ -336,10 +336,6 @@ criteria = "safe-to-deploy"
 version = "0.2.15"
 criteria = "safe-to-deploy"
 
-[[exemptions.conv]]
-version = "0.3.3"
-criteria = "safe-to-deploy"
-
 [[exemptions.convert_case]]
 version = "0.8.0"
 criteria = "safe-to-deploy"
@@ -410,10 +406,6 @@ criteria = "safe-to-deploy"
 
 [[exemptions.curve25519-dalek-derive]]
 version = "0.1.1"
-criteria = "safe-to-deploy"
-
-[[exemptions.custom_derive]]
-version = "0.1.7"
 criteria = "safe-to-deploy"
 
 [[exemptions.cyw43]]
@@ -1028,10 +1020,6 @@ criteria = "safe-to-deploy"
 version = "0.2.18"
 criteria = "safe-to-deploy"
 
-[[exemptions.js-sys]]
-version = "0.3.105"
-criteria = "safe-to-deploy"
-
 [[exemptions.keccak]]
 version = "0.1.5"
 criteria = "safe-to-deploy"
@@ -1088,16 +1076,8 @@ criteria = "safe-to-deploy"
 version = "0.7.2"
 criteria = "safe-to-deploy"
 
-[[exemptions.matrixmultiply]]
-version = "0.3.11"
-criteria = "safe-to-deploy"
-
 [[exemptions.md-5]]
 version = "0.10.6"
-criteria = "safe-to-deploy"
-
-[[exemptions.microlp]]
-version = "0.6.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.minicbor]]
@@ -1114,10 +1094,6 @@ criteria = "safe-to-deploy"
 
 [[exemptions.minimal-lexical]]
 version = "0.2.1"
-criteria = "safe-to-deploy"
-
-[[exemptions.ndarray]]
-version = "0.17.2"
 criteria = "safe-to-deploy"
 
 [[exemptions.no_std_io2]]
@@ -1320,10 +1296,6 @@ criteria = "safe-to-deploy"
 version = "0.3.1"
 criteria = "safe-to-deploy"
 
-[[exemptions.rawpointer]]
-version = "0.2.1"
-criteria = "safe-to-deploy"
-
 [[exemptions.rbi]]
 version = "0.1.1"
 criteria = "safe-to-deploy"
@@ -1484,10 +1456,6 @@ criteria = "safe-to-deploy"
 version = "0.7.3"
 criteria = "safe-to-deploy"
 
-[[exemptions.sprs]]
-version = "0.11.4"
-criteria = "safe-to-deploy"
-
 [[exemptions.ssmarshal]]
 version = "1.0.0"
 criteria = "safe-to-deploy"
@@ -1610,22 +1578,6 @@ criteria = "safe-to-deploy"
 
 [[exemptions.volatile-register]]
 version = "0.2.2"
-criteria = "safe-to-deploy"
-
-[[exemptions.wasm-bindgen]]
-version = "0.2.128"
-criteria = "safe-to-deploy"
-
-[[exemptions.wasm-bindgen-macro]]
-version = "0.2.128"
-criteria = "safe-to-deploy"
-
-[[exemptions.wasm-bindgen-macro-support]]
-version = "0.2.128"
-criteria = "safe-to-deploy"
-
-[[exemptions.wasm-bindgen-shared]]
-version = "0.2.128"
 criteria = "safe-to-deploy"
 
 [[exemptions.wyz]]
