@@ -1,30 +1,60 @@
+// Context switching inspired by upstream esp-hal https://github.com/esp-rs/esp-hal/blob/esp-hal-v1.3.0/esp-rtos/src/task/xtensa.rs
+// (Apache 2.0/MIT)
+
 #![expect(unsafe_code)]
 
 use esp_hal::{
-    interrupt::{self, software::SoftwareInterrupt},
-    peripherals::Interrupt,
+    interrupt::__rtos_implementation::{
+        request_context_switch, set_context_switch_handler, set_context_switch_stack,
+    },
+    system::Cpu as EspCpu,
     trapframe::TrapFrame,
 };
+use portable_atomic::{AtomicBool, Ordering};
 
 use crate::{Arch, SCHEDULER, cleanup};
+
+const CONTEXT_SWITCH_STACKSIZE: usize = ariel_os_utils::usize_from_env_or!(
+    "CONFIG_CONTEXT_SWITCH_STACKSIZE",
+    1536,
+    "context switch stack size (in bytes)"
+);
+
+const _: () = assert!(CONTEXT_SWITCH_STACKSIZE.is_multiple_of(16));
+
+/// The stack the scheduler runs on. Its top 256 bytes hold the next context.
+#[repr(C, align(16))]
+struct SwitchStack([u8; CONTEXT_SWITCH_STACKSIZE]);
+
+static mut SWITCH_STACK: SwitchStack = SwitchStack([0; CONTEXT_SWITCH_STACKSIZE]);
+
+/// Whether the context-switch handler has been registered with esp-hal.
+static STARTED: AtomicBool = AtomicBool::new(false);
+
+// Exception mode. Restoring a context restores an exception context, so threads need this set.
+const PS_EXCM: u32 = 1 << 4;
+// User mode. Threads must run with this set, because the interrupt handlers do, too.
+const PS_UM: u32 = 1 << 5;
+// Windowed mode.
+const PS_WOE: u32 = 1 << 18;
+// CALLINC field value for the `call4` instruction.
+const PS_CALLINC_CALL4: u32 = 1 << 16;
 
 pub struct Cpu;
 
 impl Arch for Cpu {
     type ThreadData = TrapFrame;
-    const DEFAULT_THREAD_DATA: Self::ThreadData = default_trap_frame();
+    const DEFAULT_THREAD_DATA: Self::ThreadData = TrapFrame::new();
     /// Stack size for the idle threads.
     #[cfg(feature = "idle-threads")]
     const IDLE_THREAD_STACK_SIZE: usize = 2048;
 
     fn schedule() {
-        #[cfg(not(feature = "multi-core"))]
-        // SAFETY: `steal().raise()` is safe on an initialized software interrupt
-        unsafe {
-            SoftwareInterrupt::<0>::steal().raise()
+        // Before `start_threading()`, the switch would have no handler. Threading start-up
+        // requests a switch anyway.
+        if STARTED.load(Ordering::Acquire) {
+            request_context_switch(EspCpu::current());
         }
-        #[cfg(feature = "multi-core")]
-        crate::smp::schedule_on_core(crate::core_id())
     }
 
     fn setup_stack(
@@ -37,34 +67,48 @@ impl Arch for Cpu {
         let task_stack_ptr = stack_start + stack.len();
         // 16 byte alignment.
         let stack_pos = task_stack_ptr - (task_stack_ptr % 0x10);
+        // The windowed ABI spills the registers of the caller below its stack pointer.
+        let base_save_area = stack_pos - 16;
+
+        // SAFETY: the base save area lies within `stack` and is word-aligned.
+        unsafe {
+            core::slice::from_raw_parts_mut(base_save_area as *mut u32, 4).copy_from_slice(&[
+                0,
+                stack_pos as u32,
+                0,
+                0,
+            ]);
+        }
 
         thread.data.A1 = stack_pos as u32;
         thread.data.A6 = arg.unwrap_or_default() as u32;
         // Usually A0 holds the return address.
         // However, xtensa features so-called Windowed registers, which allow
         // to shift the used registers when calling procedure.
-        // The xtensa-lx-rt does this when calling the exception handler using
-        // call4, which shifts the window by 4.
-        // See `xtensa_lx_rt::exception::asm::__default_naked_exception`.
+        // Threads start as if they had been entered with `call4`, which shifts the window by 4.
         thread.data.A4 = cleanup as *const () as u32;
         thread.data.PC = func as u32;
-
-        // Copied from esp-wifi::preempt::preempt_xtensa
-
-        // For windowed ABI set WOE and CALLINC (pretend task was 'call4'd).
-        thread.data.PS = 0x00040000 | (1 & 3) << 16;
+        thread.data.PS = PS_EXCM | PS_UM | PS_WOE | PS_CALLINC_CALL4;
 
         thread.stack_lowest = stack_start;
         thread.stack_highest = stack_pos;
 
         // Safety: This is the place to initialize stack painting.
-        unsafe { thread.stack_paint_init(stack_pos) };
+        unsafe { thread.stack_paint_init(base_save_area) };
     }
 
     fn start_threading() {
-        interrupt::disable(esp_hal::system::Cpu::ProCpu, Interrupt::FROM_CPU_INTR0);
+        let core = EspCpu::current();
+        // SAFETY: the switch stack is only used by the context switch of this core, and its
+        // end is aligned to 16 bytes. `context_switch` returns a context the CPU can run. This is
+        // the only place registering the handler.
+        unsafe {
+            set_context_switch_stack(core, &raw mut SWITCH_STACK.0);
+            set_context_switch_handler(core, context_switch);
+        }
+        STARTED.store(true, Ordering::Release);
+
         Self::schedule();
-        interrupt::enable(Interrupt::FROM_CPU_INTR0, interrupt::Priority::min());
     }
 
     fn wfi() {
@@ -72,71 +116,36 @@ impl Arch for Cpu {
     }
 }
 
-const fn default_trap_frame() -> TrapFrame {
-    TrapFrame::new()
-}
-
-/// Handler for software interrupt 0, which we use for context switching on core 0.
-// SAFETY: symbol required by `esp-pacs`.
-#[allow(non_snake_case)]
-#[unsafe(no_mangle)]
-extern "C" fn FROM_CPU_INTR0(trap_frame: &mut TrapFrame) {
-    // clear FROM_CPU_INTR0
-    // SAFETY: `steal().reset()` is safe on an initialized software interrupt
-    unsafe { SoftwareInterrupt::<0>::steal().reset() }
-
-    unsafe { sched(trap_frame) }
-}
-
-#[cfg(feature = "multi-core")]
-/// Handler for software interrupt 1, which we use for context switching on core 1.
-// SAFETY: symbol required by `esp-pacs`.
-#[allow(non_snake_case)]
-#[unsafe(no_mangle)]
-extern "C" fn FROM_CPU_INTR1(trap_frame: &mut TrapFrame) {
-    unsafe {
-        // clear FROM_CPU_INTR1
-        // SAFETY: `steal().reset()` is safe on an initialized software interrupt
-        unsafe { SoftwareInterrupt::<1>::steal().reset() }
-
-        sched(trap_frame)
-    }
-}
-
 /// Probes the runqueue for the next thread and switches context if needed.
 ///
-/// # Safety
+/// Called by esp-hal on the switch stack, at the exit of the level 1 interrupt. `saved` is the
+/// context of the interrupted code, `next` is free space at the top of the switch stack.
+/// Returns the context to restore: `saved`, or `next` holding the context of another thread.
 ///
-/// This method might switch the current register state that is saved in the
-/// `trap_frame`.
-/// It should only be called from inside the trap handler that is responsible for
-/// context switching.
-unsafe fn sched(trap_frame: &mut TrapFrame) {
-    loop {
-        if SCHEDULER.with_mut(|mut scheduler| {
-            #[cfg(feature = "multi-core")]
-            scheduler.add_current_thread_to_rq();
+/// # Panics
+///
+/// Panics when the scheduler returned no task to switch to, this means idle threads are not enabled.
+#[esp_hal::ram]
+extern "C" fn context_switch(saved: *mut TrapFrame, next: *mut TrapFrame) -> *mut TrapFrame {
+    SCHEDULER.with_mut(|mut scheduler| {
+        #[cfg(feature = "multi-core")]
+        scheduler.add_current_thread_to_rq();
 
-            let Some(next_tid) = scheduler.get_next_tid() else {
-                return false;
-            };
+        let next_tid = scheduler.get_next_tid().expect(
+            "idle threads should be enabled, the scheduler should always have a thread ready",
+        );
 
-            if let Some(current_tid) = scheduler.current_tid() {
-                if next_tid == current_tid {
-                    return true;
-                }
-                scheduler.threads[usize::from(current_tid)].data = *trap_frame;
+        if let Some(current_tid) = scheduler.current_tid() {
+            if next_tid == current_tid {
+                return saved;
             }
-            *scheduler.current_tid_mut() = Some(next_tid);
-
-            *trap_frame = scheduler.threads[usize::from(next_tid)].data;
-            true
-        }) {
-            break;
+            // SAFETY: esp-hal passes a valid context of the interrupted code.
+            scheduler.get_unchecked_mut(current_tid).data = unsafe { *saved };
         }
-        // The esp-hal implementation of critical-section doesn't disable all interrupts.
-        // Thus we should release our hold on `SCHEDULER` before we `waiti`, to prevent
-        // that another interrupt handler will try to borrow it while we still have it borrowed.
-        Cpu::wfi()
-    }
+        *scheduler.current_tid_mut() = Some(next_tid);
+
+        // SAFETY: esp-hal passes free space for one context at the top of the switch stack.
+        unsafe { *next = scheduler.get_unchecked_mut(next_tid).data };
+        next
+    })
 }
