@@ -80,10 +80,7 @@ mod alloc {
     unsafe fn init_esp_alloc() {
         use ariel_os_log::debug;
 
-        const RECLAIMED_SIZE: usize = const {
-            let range = esp_metadata_generated::memory_range!("DRAM2_UNINIT");
-            range.end - range.start
-        };
+        const RECLAIMED_SIZE: usize = esp_bootloader_esp_idf::RECLAIMED_MEMORY_SIZE;
 
         const EXTRA_HEAP_SIZE: usize = const {
             if RECLAIMED_SIZE < CONFIG_HEAPSIZE {

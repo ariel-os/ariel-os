@@ -23,8 +23,8 @@ esp-alloc = { workspace = true, default-features = false, features = [
   "compat",
   "global-allocator",
 ] }
+esp-bootloader-esp-idf = { workspace = true }
 esp-hal = { workspace = true, default-features = false }
-esp-metadata-generated = { workspace = true }
 
 [target.'cfg(context = "ariel-os")'.dev-dependencies]
 ariel-os = { workspace = true, default-features = true, features = ["alloc"] }

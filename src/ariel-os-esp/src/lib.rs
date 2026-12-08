@@ -82,13 +82,16 @@ impl<T> IntoPeripheral<'_, T> for T {
     }
 }
 
-#[doc(hidden)]
-#[must_use]
-pub fn init() -> OptionalPeripherals {
+/// Initializes esp-hal before threading starts.
+///
+/// On chips that switch tasks through IPC, esp-hal only installs the IPC interrupt in
+/// `esp_hal::init()`, so the first context switch needs it.
+#[linkme::distributed_slice(ariel_os_rt::INIT_FUNCS)]
+fn early_init() {
     let config = esp_hal::Config::default().with_cpu_clock(esp_hal::clock::CpuClock::max());
 
-    #[allow(unused_mut, reason = "mut only needed for some features")]
-    let mut peripherals = OptionalPeripherals::from(esp_hal::init(config));
+    #[allow(unused_variables, reason = "only needed for some features")]
+    let peripherals = esp_hal::init(config);
 
     #[cfg(feature = "hwrng")]
     {
@@ -103,16 +106,39 @@ pub fn init() -> OptionalPeripherals {
             cfg_select! {
                 context = "esp32" => {
                     use esp_hal::timer::timg::TimerGroup;
-                    TimerGroup::new(peripherals.TIMG1.take().unwrap()).timer0
+                    TimerGroup::new(peripherals.TIMG1).timer0
                 }
                 _ => {
                     use esp_hal::timer::systimer::SystemTimer;
-                    SystemTimer::new(peripherals.SYSTIMER.take().unwrap()).alarm0
+                    SystemTimer::new(peripherals.SYSTIMER).alarm0
                 }
             }
         };
 
         crate::time_driver::init(embassy_timer);
+    }
+}
+
+#[doc(hidden)]
+#[must_use]
+#[expect(unsafe_code)]
+pub fn init() -> OptionalPeripherals {
+    // SAFETY: `early_init()` has dropped its instances, except the ones taken out below, and
+    // this function is called only once.
+    #[allow(unused_mut, reason = "mut only needed for some features")]
+    let mut peripherals =
+        OptionalPeripherals::from(unsafe { esp_hal::peripherals::Peripherals::steal() });
+
+    #[cfg(feature = "time")]
+    {
+        cfg_select! {
+            context = "esp32" => {
+                peripherals.TIMG1.take();
+            }
+            _ => {
+                peripherals.SYSTIMER.take();
+            }
+        }
     }
 
     peripherals
