@@ -594,4 +594,88 @@ mod tests {
         pub const SRAM5: core::ops::Range<u32> = 537399296..537403392;
         ");
     }
+
+    #[test]
+    fn layout_nrf52840() {
+        let nvm = Nvm {
+            total_size: 1024 * KIBIBYTE,
+            start_address: 0x0,
+            page_size: 4096,
+        };
+        let ram = Ram {
+            start_address: 0x20000000,
+            size: 256 * KIBIBYTE,
+        };
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Err(std::env::VarError::NotPresent),
+            section_reserve_bytes: Err(std::env::VarError::NotPresent),
+            ld_includes: Err(std::env::VarError::NotPresent),
+            layout_kind: LayoutKind::Direct {},
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _FLASH_start = 0x0;
+        _FLASH_length = 0x100000;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0x40000;
+
+        MEMORY
+        {
+            FLASH : ORIGIN = 0x0, LENGTH = 0x100000
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x40000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const FLASH: core::ops::Range<u32> = 0..1048576;
+        pub const RAM: core::ops::Range<u32> = 536870912..537133056;
+        ");
+    }
+
+    #[test]
+    fn layout_nrf9160_with_modem() {
+        let nvm = Nvm {
+            total_size: 1024 * KIBIBYTE,
+            start_address: 0x0,
+            page_size: 4096,
+        };
+        let ram = Ram {
+            start_address: 0x20000000,
+            size: 256 * KIBIBYTE,
+        };
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Err(std::env::VarError::NotPresent),
+            section_reserve_bytes: Ok(String::from("RAM:MODEM:32768")),
+            ld_includes: Err(std::env::VarError::NotPresent),
+            layout_kind: LayoutKind::Direct {},
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _FLASH_start = 0x0;
+        _FLASH_length = 0x100000;
+        _MODEM_start = 0x20000000;
+        _MODEM_length = 0x8000;
+        _RAM_start = 0x20008000;
+        _RAM_length = 0x38000;
+
+        MEMORY
+        {
+            FLASH : ORIGIN = 0x0, LENGTH = 0x100000
+            MODEM (rwx): ORIGIN = 0x20000000, LENGTH = 0x8000
+            RAM (rwx): ORIGIN = 0x20008000, LENGTH = 0x38000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const FLASH: core::ops::Range<u32> = 0..1048576;
+        pub const MODEM: core::ops::Range<u32> = 536870912..536903680;
+        pub const RAM: core::ops::Range<u32> = 536903680..537133056;
+        ");
+    }
 }
