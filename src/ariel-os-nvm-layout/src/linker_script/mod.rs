@@ -1,5 +1,4 @@
 use ld_memory::{MemorySection, Whence};
-use memsolve::{Memory, section::Section};
 
 use crate::{Nvm, Ram};
 
@@ -39,31 +38,15 @@ pub fn write_memoryx(inputs: &Inputs, out_dir: &std::path::Path) {
     std::fs::write(out_dir.join("memory.x"), &outputs.memoryx).unwrap();
 }
 
-#[expect(clippy::missing_panics_doc)]
 fn generate_memoryx(inputs: &Inputs) -> Outputs {
-    let chip = {
-        memsolve::chip::Chip::new(
-            inputs.nvm.page_size,
-            inputs.nvm.start_address,
-            inputs.nvm.total_size,
-        )
-        .unwrap()
-    };
+    let memory = ld_memory::Memory::new();
 
-    // define NVM layout
-    let mut layout = memsolve::Memory::new(chip);
-
-    match inputs.layout_kind {
-        LayoutKind::Direct { .. } => layout_default(&mut layout),
+    let mut memory = match inputs.layout_kind {
+        LayoutKind::Direct { .. } => layout_default(inputs, memory),
         LayoutKind::Bootloader { .. } | LayoutKind::ApplicationPartition { .. } => {
-            layout_embassy_boot(inputs, &mut layout);
+            layout_embassy_boot(inputs, memory)
         }
-    }
-
-    let mut memory = layout
-        .resolve_layout()
-        .expect("Unable to resolve nvm layout")
-        .into_memory();
+    };
 
     let ram_section =
         MemorySection::new("RAM", inputs.ram.start_address, inputs.ram.size).attrs("rwx");
@@ -88,9 +71,7 @@ fn generate_memoryx(inputs: &Inputs) -> Outputs {
 
 /// Builds a `String` with Rust constants for each section in `memory`.
 fn create_section_range_constants(inputs: &Inputs, memory: &ld_memory::Memory) -> String {
-    // So previously we've renamed these sections to `FLASH` using the memsolve `linker_name`
-    // mechanism (see `fix_linker_name()`).
-    // Then we create ld_memory sections.
+    // So previously we've renamed these sections to `FLASH` (see `fix_linker_name()`).
     // For exporting, having the previous names actually makes more sense so the section ranges
     // have distinct and consistent names, so we reverse the renaming here before generating the
     // range constants.
@@ -121,13 +102,9 @@ fn create_section_range_constants(inputs: &Inputs, memory: &ld_memory::Memory) -
 /// Configures the default (no bootloader, all flash for application) layout.
 #[allow(clippy::missing_panics_doc, reason = "constant name is always correct")]
 #[allow(unused, reason = "use depending on features")]
-fn layout_default(layout: &mut Memory<()>) {
-    layout.add_section(
-        Section::new("FLASH")
-            .unwrap()
-            .set_maximize(true)
-            .set_boot(true),
-    );
+fn layout_default(inputs: &Inputs, memory: ld_memory::Memory) -> ld_memory::Memory {
+    let section = MemorySection::new("FLASH", inputs.nvm.start_address, inputs.nvm.total_size);
+    memory.add_section(section)
 }
 
 /// Configures the embassy-boot compatible layout.
@@ -136,8 +113,12 @@ fn layout_default(layout: &mut Memory<()>) {
     reason = "constant names are always correct"
 )]
 #[allow(unused, reason = "use depending on features")]
-fn layout_embassy_boot(inputs: &Inputs, layout: &mut Memory<()>) {
-    fn fix_linker_name(inputs: &Inputs, section: Section<()>) -> Section<()> {
+fn layout_embassy_boot(inputs: &Inputs, mut memory: ld_memory::Memory) -> ld_memory::Memory {
+    fn set_section_name(section: &MemorySection, name: String) -> MemorySection {
+        MemorySection::new(name, section.get_origin(), section.get_length())
+    }
+
+    fn fix_linker_name(inputs: &Inputs, section: MemorySection) -> MemorySection {
         // Here, after creating the sections with distinct `BOOTLOADER` and `APPLICATION` as names,
         // we rename the one actually used back to `FLASH`, as that is what the linker script
         // expects.
@@ -145,13 +126,13 @@ fn layout_embassy_boot(inputs: &Inputs, layout: &mut Memory<()>) {
         match inputs.layout_kind {
             LayoutKind::Direct {} => {}
             LayoutKind::Bootloader { .. } => {
-                if section.name == "BOOTLOADER" {
-                    return section.set_linker_name("FLASH").unwrap();
+                if section.get_name() == "BOOTLOADER" {
+                    return set_section_name(&section, String::from("FLASH"));
                 }
             }
             LayoutKind::ApplicationPartition { .. } => {
-                if section.name == "ACTIVE" {
-                    return section.set_linker_name("FLASH").unwrap();
+                if section.get_name() == "ACTIVE" {
+                    return set_section_name(&section, String::from("FLASH"));
                 }
             }
         }
@@ -170,25 +151,64 @@ fn layout_embassy_boot(inputs: &Inputs, layout: &mut Memory<()>) {
     }
     .unwrap_or(6);
 
-    layout.add_section(fix_linker_name(
-        inputs,
-        Section::new("BOOTLOADER")
-            .unwrap()
-            .set_pages(bootloader_size_pages)
-            .set_boot(true),
-    ));
+    assert!(inputs.nvm.total_size.is_multiple_of(inputs.nvm.page_size));
 
-    layout.add_section(Section::new("BOOTLOADER_STATE").unwrap().set_pages(1));
-    layout.add_section(fix_linker_name(
+    let mut current_address: u64 = inputs.nvm.start_address;
+    let mut pages_left: u64 = inputs.nvm.total_size.div_euclid(inputs.nvm.page_size);
+
+    let bootloader_section_length = bootloader_size_pages * inputs.nvm.page_size;
+    memory = memory.add_section(fix_linker_name(
         inputs,
-        Section::new("ACTIVE").unwrap().set_maximize(true),
+        MemorySection::new("BOOTLOADER", current_address, bootloader_section_length),
     ));
-    layout.add_section(
-        Section::new("DFU")
-            .unwrap()
-            .set_maximize(true)
-            .set_relative_pages(1),
+    current_address += bootloader_section_length;
+    pages_left = pages_left.strict_sub(bootloader_size_pages);
+
+    let bootloader_state_section_length = inputs.nvm.page_size;
+    memory = memory.add_section(MemorySection::new(
+        "BOOTLOADER_STATE",
+        current_address,
+        bootloader_state_section_length,
+    ));
+    current_address += bootloader_state_section_length;
+    pages_left = pages_left.strict_sub(1);
+
+    let active_section_page_count = pages_left.strict_sub(1).div_euclid(2);
+    let active_section_length = active_section_page_count * inputs.nvm.page_size;
+    let dfu_section_page_count = pages_left.div_ceil(2);
+    let dfu_section_length = dfu_section_page_count * inputs.nvm.page_size;
+
+    assert!(
+        active_section_page_count > 0,
+        "not enough pages to allocate the Active partition",
     );
+    assert!(
+        dfu_section_page_count > 0,
+        "not enough pages to allocate the DFU partition",
+    );
+
+    // The bootloader requires the DFU partition to be (at least) one page larger than ACTIVE.
+    assert_eq!(
+        dfu_section_length,
+        active_section_length + inputs.nvm.page_size
+    );
+
+    memory = memory.add_section(fix_linker_name(
+        inputs,
+        MemorySection::new("ACTIVE", current_address, active_section_length),
+    ));
+    current_address += active_section_length;
+    pages_left = pages_left.strict_sub(active_section_page_count);
+
+    memory = memory.add_section(MemorySection::new(
+        "DFU",
+        current_address,
+        dfu_section_length,
+    ));
+    current_address += dfu_section_length;
+    pages_left = pages_left.strict_sub(dfu_section_page_count);
+
+    memory
 }
 
 /// Parses `CHIP_EXTRA_SECTIONS`.
@@ -455,12 +475,12 @@ mod tests {
         _BOOT2_length = 0x100;
         _FLASH_start = 0x10000100;
         _FLASH_length = 0x3F00;
-        _DFU_start = 0x10004000;
-        _DFU_length = 0xFE000;
-        _ACTIVE_start = 0x10102000;
-        _ACTIVE_length = 0xFD000;
-        _BOOTLOADER_STATE_start = 0x101FF000;
+        _BOOTLOADER_STATE_start = 0x10004000;
         _BOOTLOADER_STATE_length = 0x1000;
+        _ACTIVE_start = 0x10005000;
+        _ACTIVE_length = 0xFD000;
+        _DFU_start = 0x10102000;
+        _DFU_length = 0xFE000;
         _RAM_start = 0x20000000;
         _RAM_length = 0x40000;
         _SRAM4_start = 0x20040000;
@@ -472,9 +492,9 @@ mod tests {
         {
             BOOT2 : ORIGIN = 0x10000000, LENGTH = 0x100
             FLASH : ORIGIN = 0x10000100, LENGTH = 0x3F00
-            DFU : ORIGIN = 0x10004000, LENGTH = 0xFE000
-            ACTIVE : ORIGIN = 0x10102000, LENGTH = 0xFD000
-            BOOTLOADER_STATE : ORIGIN = 0x101FF000, LENGTH = 0x1000
+            BOOTLOADER_STATE : ORIGIN = 0x10004000, LENGTH = 0x1000
+            ACTIVE : ORIGIN = 0x10005000, LENGTH = 0xFD000
+            DFU : ORIGIN = 0x10102000, LENGTH = 0xFE000
             RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x40000
             SRAM4 : ORIGIN = 0x20040000, LENGTH = 0x1000
             SRAM5 : ORIGIN = 0x20041000, LENGTH = 0x1000
@@ -483,9 +503,9 @@ mod tests {
         assert_snapshot!(outputs.linker_sections, @"
         pub const BOOT2: core::ops::Range<u32> = 268435456..268435712;
         pub const BOOTLOADER: core::ops::Range<u32> = 268435712..268451840;
-        pub const DFU: core::ops::Range<u32> = 268451840..269492224;
-        pub const ACTIVE: core::ops::Range<u32> = 269492224..270528512;
-        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 270528512..270532608;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 268451840..268455936;
+        pub const ACTIVE: core::ops::Range<u32> = 268455936..269492224;
+        pub const DFU: core::ops::Range<u32> = 269492224..270532608;
         pub const RAM: core::ops::Range<u32> = 536870912..537133056;
         pub const SRAM4: core::ops::Range<u32> = 537133056..537137152;
         pub const SRAM5: core::ops::Range<u32> = 537137152..537141248;
@@ -503,17 +523,18 @@ mod tests {
         };
         let outputs = generate_memoryx(&inputs);
 
+        // TODO: `BOOT2` must always come first in the NVM.
         assert_snapshot!(outputs.memoryx, @"
         _BOOTLOADER_start = 0x10000000;
         _BOOTLOADER_length = 0x4000;
-        _DFU_start = 0x10004000;
-        _DFU_length = 0xFE000;
-        _BOOT2_start = 0x10102000;
-        _BOOT2_length = 0x100;
-        _FLASH_start = 0x10102100;
-        _FLASH_length = 0xFCF00;
-        _BOOTLOADER_STATE_start = 0x101FF000;
+        _BOOTLOADER_STATE_start = 0x10004000;
         _BOOTLOADER_STATE_length = 0x1000;
+        _BOOT2_start = 0x10005000;
+        _BOOT2_length = 0x100;
+        _FLASH_start = 0x10005100;
+        _FLASH_length = 0xFCF00;
+        _DFU_start = 0x10102000;
+        _DFU_length = 0xFE000;
         _RAM_start = 0x20000000;
         _RAM_length = 0x40000;
         _SRAM4_start = 0x20040000;
@@ -524,10 +545,10 @@ mod tests {
         MEMORY
         {
             BOOTLOADER : ORIGIN = 0x10000000, LENGTH = 0x4000
-            DFU : ORIGIN = 0x10004000, LENGTH = 0xFE000
-            BOOT2 : ORIGIN = 0x10102000, LENGTH = 0x100
-            FLASH : ORIGIN = 0x10102100, LENGTH = 0xFCF00
-            BOOTLOADER_STATE : ORIGIN = 0x101FF000, LENGTH = 0x1000
+            BOOTLOADER_STATE : ORIGIN = 0x10004000, LENGTH = 0x1000
+            BOOT2 : ORIGIN = 0x10005000, LENGTH = 0x100
+            FLASH : ORIGIN = 0x10005100, LENGTH = 0xFCF00
+            DFU : ORIGIN = 0x10102000, LENGTH = 0xFE000
             RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x40000
             SRAM4 : ORIGIN = 0x20040000, LENGTH = 0x1000
             SRAM5 : ORIGIN = 0x20041000, LENGTH = 0x1000
@@ -535,10 +556,10 @@ mod tests {
         ");
         assert_snapshot!(outputs.linker_sections, @"
         pub const BOOTLOADER: core::ops::Range<u32> = 268435456..268451840;
-        pub const DFU: core::ops::Range<u32> = 268451840..269492224;
-        pub const BOOT2: core::ops::Range<u32> = 269492224..269492480;
-        pub const ACTIVE: core::ops::Range<u32> = 269492480..270528512;
-        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 270528512..270532608;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 268451840..268455936;
+        pub const BOOT2: core::ops::Range<u32> = 268455936..268456192;
+        pub const ACTIVE: core::ops::Range<u32> = 268456192..269492224;
+        pub const DFU: core::ops::Range<u32> = 269492224..270532608;
         pub const RAM: core::ops::Range<u32> = 536870912..537133056;
         pub const SRAM4: core::ops::Range<u32> = 537133056..537137152;
         pub const SRAM5: core::ops::Range<u32> = 537137152..537141248;
