@@ -286,6 +286,23 @@ jobs:
             --
             --deny warnings
 
+      - run: echo 'RUSTFLAGS=--cfg context="nrf54l15-app" --cfg context="nrf54l" --cfg getrandom_backend="custom"' >> $GITHUB_ENV
+      - name: clippy for nRF54l
+        uses: clechasseur/rs-clippy-check@1f566b8b39778a3778838ac8350a1c1effd7b91c # v6.1.2
+        with:
+          args: |
+            --locked
+            --features "
+                ble-central,
+                ble-peripheral,
+                embassy-nrf/nrf54l15-app-s,
+                external-interrupts,
+                "
+            -p ariel-os-nrf
+            --target=thumbv8m.main-none-eabihf
+            --
+            --deny warnings
+
       - run: echo 'RUSTFLAGS=--cfg context="stm32wb55rg" --cfg getrandom_backend="custom"' >> $GITHUB_ENV
       - name: clippy for STM32
         uses: clechasseur/rs-clippy-check@1f566b8b39778a3778838ac8350a1c1effd7b91c # v6.1.2

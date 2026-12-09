@@ -103,11 +103,21 @@ mod private {
 }
 
 #[doc(hidden)]
+#[allow(unused_mut, reason = "conditional compilation")]
 #[must_use]
 pub fn init() -> OptionalPeripherals {
     enable_flash_cache();
 
-    let peripherals = embassy_nrf::init(Config::default());
+    let mut config = Config::default();
+
+    #[cfg(all(feature = "ble", context = "nrf54l"))]
+    {
+        // BLE needs the clock speed to be 128MHz, this is indicated in the Multiprotocol Service Layer integration notes
+        // https://nrfconnectdocs.nordicsemi.com/ncs/3.4.0/nrfxlib/mpsl/doc/mpsl.html
+        config.clock_speed = embassy_nrf::config::ClockSpeed::CK128;
+    }
+
+    let peripherals = embassy_nrf::init(config);
     OptionalPeripherals::from(peripherals)
 }
 
