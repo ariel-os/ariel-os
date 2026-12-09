@@ -282,9 +282,7 @@ define_uart_drivers!(UART0, UART1);
 #[cfg(context = "esp32c6")]
 define_uart_drivers!(UART0, UART1);
 #[cfg(context = "esp32c61")]
-define_uart_drivers!(UART0, UART1);
-// FIXME: ESP32-C61 has 3 UART controllers, but esp-hal 1.1 is missing the third one.
-// define_uart_drivers!(UART0, UART1, UART2);
+define_uart_drivers!(UART0, UART1, UART2);
 #[cfg(context = "esp32h2")]
 define_uart_drivers!(UART0, UART1);
 #[cfg(context = "esp32s2")]
