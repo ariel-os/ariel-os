@@ -23,6 +23,9 @@ static STARTED: AtomicBool = AtomicBool::new(false);
 const FRAME_RA: usize = 0;
 const FRAME_A0: usize = 8;
 const FRAME_MEPC: usize = 29;
+#[cfg(riscv32imafc)]
+const FRAME_WORDS: usize = 68;
+#[cfg(not(riscv32imafc))]
 const FRAME_WORDS: usize = 32;
 const FRAME_SIZE: usize = FRAME_WORDS * size_of::<usize>();
 
@@ -91,6 +94,110 @@ impl Arch for Cpu {
     }
 }
 
+#[cfg(riscv32imafc)]
+macro_rules! fpu_save {
+    () => {
+        "
+        .option push
+        .option arch, +f
+        frcsr t1
+        sw t1, 32*4(sp)
+        fsw f0, 33*4(sp)
+        fsw f1, 34*4(sp)
+        fsw f2, 35*4(sp)
+        fsw f3, 36*4(sp)
+        fsw f4, 37*4(sp)
+        fsw f5, 38*4(sp)
+        fsw f6, 39*4(sp)
+        fsw f7, 40*4(sp)
+        fsw f8, 41*4(sp)
+        fsw f9, 42*4(sp)
+        fsw f10, 43*4(sp)
+        fsw f11, 44*4(sp)
+        fsw f12, 45*4(sp)
+        fsw f13, 46*4(sp)
+        fsw f14, 47*4(sp)
+        fsw f15, 48*4(sp)
+        fsw f16, 49*4(sp)
+        fsw f17, 50*4(sp)
+        fsw f18, 51*4(sp)
+        fsw f19, 52*4(sp)
+        fsw f20, 53*4(sp)
+        fsw f21, 54*4(sp)
+        fsw f22, 55*4(sp)
+        fsw f23, 56*4(sp)
+        fsw f24, 57*4(sp)
+        fsw f25, 58*4(sp)
+        fsw f26, 59*4(sp)
+        fsw f27, 60*4(sp)
+        fsw f28, 61*4(sp)
+        fsw f29, 62*4(sp)
+        fsw f30, 63*4(sp)
+        fsw f31, 64*4(sp)
+        .option pop
+        "
+    };
+}
+
+#[cfg(riscv32imafc)]
+macro_rules! fpu_restore {
+    () => {
+        "
+        .option push
+        .option arch, +f
+        lw t1, 32*4(sp)
+        fscsr t1
+        flw f0, 33*4(sp)
+        flw f1, 34*4(sp)
+        flw f2, 35*4(sp)
+        flw f3, 36*4(sp)
+        flw f4, 37*4(sp)
+        flw f5, 38*4(sp)
+        flw f6, 39*4(sp)
+        flw f7, 40*4(sp)
+        flw f8, 41*4(sp)
+        flw f9, 42*4(sp)
+        flw f10, 43*4(sp)
+        flw f11, 44*4(sp)
+        flw f12, 45*4(sp)
+        flw f13, 46*4(sp)
+        flw f14, 47*4(sp)
+        flw f15, 48*4(sp)
+        flw f16, 49*4(sp)
+        flw f17, 50*4(sp)
+        flw f18, 51*4(sp)
+        flw f19, 52*4(sp)
+        flw f20, 53*4(sp)
+        flw f21, 54*4(sp)
+        flw f22, 55*4(sp)
+        flw f23, 56*4(sp)
+        flw f24, 57*4(sp)
+        flw f25, 58*4(sp)
+        flw f26, 59*4(sp)
+        flw f27, 60*4(sp)
+        flw f28, 61*4(sp)
+        flw f29, 62*4(sp)
+        flw f30, 63*4(sp)
+        flw f31, 64*4(sp)
+        .option pop
+        "
+    };
+}
+
+#[cfg(not(riscv32imafc))]
+macro_rules! fpu_save {
+    () => {
+        ""
+    };
+}
+
+#[cfg(not(riscv32imafc))]
+macro_rules! fpu_restore {
+    () => {
+        ""
+    };
+}
+
 /// Context-switch handler, called by esp-hal at the lowest interrupt priority with interrupts
 /// disabled and the interrupted `t0` in `mscratch`.
 ///
@@ -102,82 +209,88 @@ impl Arch for Cpu {
 #[unsafe(naked)]
 unsafe extern "C" fn context_switch() {
     core::arch::naked_asm!(
-        "
-        addi sp, sp, -{frame_size}
+        concat!(
+            "
+            addi sp, sp, -{frame_size}
 
-        sw ra, 0*4(sp)
-        sw t1, 2*4(sp)
-        csrr t1, mscratch
-        sw t1, 1*4(sp)
-        sw t2, 3*4(sp)
-        sw t3, 4*4(sp)
-        sw t4, 5*4(sp)
-        sw t5, 6*4(sp)
-        sw t6, 7*4(sp)
-        sw a0, 8*4(sp)
-        sw a1, 9*4(sp)
-        sw a2, 10*4(sp)
-        sw a3, 11*4(sp)
-        sw a4, 12*4(sp)
-        sw a5, 13*4(sp)
-        sw a6, 14*4(sp)
-        sw a7, 15*4(sp)
-        sw s0, 16*4(sp)
-        sw s1, 17*4(sp)
-        sw s2, 18*4(sp)
-        sw s3, 19*4(sp)
-        sw s4, 20*4(sp)
-        sw s5, 21*4(sp)
-        sw s6, 22*4(sp)
-        sw s7, 23*4(sp)
-        sw s8, 24*4(sp)
-        sw s9, 25*4(sp)
-        sw s10, 26*4(sp)
-        sw s11, 27*4(sp)
-        sw tp, 28*4(sp)
-        csrr t1, mepc
-        sw t1, 29*4(sp)
+            sw ra, 0*4(sp)
+            sw t1, 2*4(sp)
+            csrr t1, mscratch
+            sw t1, 1*4(sp)
+            sw t2, 3*4(sp)
+            sw t3, 4*4(sp)
+            sw t4, 5*4(sp)
+            sw t5, 6*4(sp)
+            sw t6, 7*4(sp)
+            sw a0, 8*4(sp)
+            sw a1, 9*4(sp)
+            sw a2, 10*4(sp)
+            sw a3, 11*4(sp)
+            sw a4, 12*4(sp)
+            sw a5, 13*4(sp)
+            sw a6, 14*4(sp)
+            sw a7, 15*4(sp)
+            sw s0, 16*4(sp)
+            sw s1, 17*4(sp)
+            sw s2, 18*4(sp)
+            sw s3, 19*4(sp)
+            sw s4, 20*4(sp)
+            sw s5, 21*4(sp)
+            sw s6, 22*4(sp)
+            sw s7, 23*4(sp)
+            sw s8, 24*4(sp)
+            sw s9, 25*4(sp)
+            sw s10, 26*4(sp)
+            sw s11, 27*4(sp)
+            sw tp, 28*4(sp)
+            csrr t1, mepc
+            sw t1, 29*4(sp)
+            ",
+            fpu_save!(),
+            "
+            mv a0, sp
+            call {sched}
+            mv sp, a0
+            ",
+            fpu_restore!(),
+            "
+            lw t1, 29*4(sp)
+            csrw mepc, t1
 
-        mv a0, sp
-        call {sched}
-        mv sp, a0
+            lw ra, 0*4(sp)
+            lw t0, 1*4(sp)
+            lw t1, 2*4(sp)
+            lw t2, 3*4(sp)
+            lw t3, 4*4(sp)
+            lw t4, 5*4(sp)
+            lw t5, 6*4(sp)
+            lw t6, 7*4(sp)
+            lw a0, 8*4(sp)
+            lw a1, 9*4(sp)
+            lw a2, 10*4(sp)
+            lw a3, 11*4(sp)
+            lw a4, 12*4(sp)
+            lw a5, 13*4(sp)
+            lw a6, 14*4(sp)
+            lw a7, 15*4(sp)
+            lw s0, 16*4(sp)
+            lw s1, 17*4(sp)
+            lw s2, 18*4(sp)
+            lw s3, 19*4(sp)
+            lw s4, 20*4(sp)
+            lw s5, 21*4(sp)
+            lw s6, 22*4(sp)
+            lw s7, 23*4(sp)
+            lw s8, 24*4(sp)
+            lw s9, 25*4(sp)
+            lw s10, 26*4(sp)
+            lw s11, 27*4(sp)
+            lw tp, 28*4(sp)
 
-        lw t1, 29*4(sp)
-        csrw mepc, t1
-
-        lw ra, 0*4(sp)
-        lw t0, 1*4(sp)
-        lw t1, 2*4(sp)
-        lw t2, 3*4(sp)
-        lw t3, 4*4(sp)
-        lw t4, 5*4(sp)
-        lw t5, 6*4(sp)
-        lw t6, 7*4(sp)
-        lw a0, 8*4(sp)
-        lw a1, 9*4(sp)
-        lw a2, 10*4(sp)
-        lw a3, 11*4(sp)
-        lw a4, 12*4(sp)
-        lw a5, 13*4(sp)
-        lw a6, 14*4(sp)
-        lw a7, 15*4(sp)
-        lw s0, 16*4(sp)
-        lw s1, 17*4(sp)
-        lw s2, 18*4(sp)
-        lw s3, 19*4(sp)
-        lw s4, 20*4(sp)
-        lw s5, 21*4(sp)
-        lw s6, 22*4(sp)
-        lw s7, 23*4(sp)
-        lw s8, 24*4(sp)
-        lw s9, 25*4(sp)
-        lw s10, 26*4(sp)
-        lw s11, 27*4(sp)
-        lw tp, 28*4(sp)
-
-        addi sp, sp, {frame_size}
-        mret
-        ",
+            addi sp, sp, {frame_size}
+            mret
+            "
+        ),
         frame_size = const FRAME_SIZE,
         sched = sym sched,
     )
