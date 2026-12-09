@@ -45,4 +45,4 @@ laze build -b nrf52840dk -C ../../src/ariel-os-bootloader flash
 laze build -b nrf52840dk run
 ```
 
-The [networking chapter] of the book contains information on how to set up networking. After networking is set up, the button 1 can be pressed to start the update.
+The [networking chapter](https://ariel-os.github.io/ariel-os/dev/docs/book/networking.html) of the book contains information on how to set up networking. After networking is set up, the button 1 can be pressed to start the update.

@@ -2,7 +2,7 @@
 #![no_std]
 
 use ariel_os::{
-    device_update::{DeviceUpdater, DeviceUpdaterState, HalDeviceUpdaterState},
+    device_update::{DeviceUpdater, lock_updater},
     gpio::{Input, Pull},
     log::*,
 };
@@ -19,9 +19,6 @@ use ariel_os_boards::pins;
 
 static SUIT_MANIFEST: &[u8] = include_bytes!("../manifest-ariel.cbor");
 
-// --- snip
-// --- snip
-
 #[ariel_os::task(autostart, peripherals)]
 async fn main(peripherals: pins::ButtonPeripherals) {
     info!("Wait for button to start update");
@@ -33,8 +30,7 @@ async fn main(peripherals: pins::ButtonPeripherals) {
     let _ = btn0.wait_for_falling_edge().await;
     info!("Button pressed, initiating update...");
 
-    let mut updater_state = HalDeviceUpdaterState::new();
-    let updater = updater_state.updater();
+    let updater = lock_updater().await;
 
     let suit_processor = SuitProcessor::<_, 512, _>::new(&SUIT_MANIFEST, updater);
 
@@ -54,7 +50,7 @@ async fn main(peripherals: pins::ButtonPeripherals) {
 
     info!("Testing");
     if let Some(mut updater) = updater {
-        updater.mark_updated().await.unwrap();
+        updater.mark_ready_to_update().await.unwrap();
 
         info!("Updater done.");
         info!("Waiting for another button press to update");
