@@ -756,6 +756,12 @@ user-id = 6743 # Ed Page (epage)
 start = "2023-04-13"
 end = "2026-09-01"
 
+[[trusted.console]]
+criteria = "safe-to-deploy"
+user-id = 4556 # Dirkjan Ochtman (djc)
+start = "2024-12-16"
+end = "2027-12-08"
+
 [[trusted.ff]]
 criteria = "safe-to-deploy"
 user-id = 6289 # Jack Grigg (str4d)

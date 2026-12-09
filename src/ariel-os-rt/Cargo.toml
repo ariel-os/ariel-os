@@ -17,12 +17,7 @@ linkme = { workspace = true }
 
 [build-dependencies]
 ariel-os-buildutils = { workspace = true }
-esp-idf-part = { workspace = true, optional = true }
-ld-memory = { workspace = true, features = [
-  "build-rs",
-  "parse",
-], optional = true }
-memsolve = { workspace = true, optional = true }
+ariel-os-nvm-layout = { workspace = true, optional = true }
 
 [target.'cfg(context = "cortex-m")'.dependencies]
 cortex-m = { workspace = true }
@@ -63,11 +58,14 @@ panic-printing = []
 _panic-handler = []
 single-core = ["cortex-m/critical-section-single-core"]
 multi-core = ["embassy-rp/critical-section-impl"]
-memory-x = ["dep:ld-memory", "dep:memsolve"]
+memory-x = ["dep:ariel-os-nvm-layout", "ariel-os-nvm-layout?/memory-x"]
 
 embassy-boot-loader = []
 embassy-boot-application = []
-esp-partition = ["dep:esp-idf-part", "memsolve/esp"]
+esp-partition = [
+  "dep:ariel-os-nvm-layout",
+  "ariel-os-nvm-layout?/esp-partition",
+]
 
 # features needed for `cargo test`
 _test = []

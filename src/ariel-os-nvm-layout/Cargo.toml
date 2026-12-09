@@ -1,0 +1,27 @@
+[package]
+name = "ariel-os-nvm-layout"
+version = "0.6.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+ariel-os-buildutils = { workspace = true }
+esp-idf-part = { workspace = true, optional = true }
+ld-memory = { workspace = true, features = [
+  "build-rs",
+  "parse",
+], optional = true }
+memsolve = { workspace = true, optional = true }
+
+[dev-dependencies]
+insta = "1"
+
+[features]
+esp-partition = ["dep:esp-idf-part", "dep:memsolve", "memsolve?/esp"]
+
+memory-x = ["dep:ld-memory", "dep:memsolve"]
+
+[lints]
+workspace = true

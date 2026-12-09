@@ -41,6 +41,11 @@ jobs:
       - name: rust cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
+      - name: Run `ariel-os-nvm-layout` tests
+        run: |
+          cargo test -p ariel-os-nvm-layout --features memory-x
+          cargo test -p ariel-os-nvm-layout --features esp-partition
+
       - name: Run host-side crate tests
         run: laze build -DCARGO_ARGS+='--locked' --builders host --multiple-tasks --global --keep-going=0 test
 
