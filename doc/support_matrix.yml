@@ -859,14 +859,8 @@ chips:
           - requires partitioning support
       wifi: not_available
       ble: supported
-      user_usb:
-        status: not_currently_supported
-        comments:
-          - the USB driver currently only supports the full-speed USB OTG peripheral of the ESP32-S2 and ESP32-S3
-      ethernet_over_usb:
-        status: not_currently_supported
-        comments:
-          - requires user USB support
+      user_usb: needs_testing
+      ethernet_over_usb: needs_testing
       ethernet: not_available
 
   # Currently identical to esp32h4hf4.
@@ -887,14 +881,8 @@ chips:
           - requires partitioning support
       wifi: not_available
       ble: supported
-      user_usb:
-        status: not_currently_supported
-        comments:
-          - the USB driver currently only supports the full-speed USB OTG peripheral of the ESP32-S2 and ESP32-S3
-      ethernet_over_usb:
-        status: not_currently_supported
-        comments:
-          - requires user USB support
+      user_usb: needs_testing
+      ethernet_over_usb: needs_testing
       ethernet: not_available
 
   esp32p4nrwxx:
@@ -915,13 +903,10 @@ chips:
       wifi: not_available
       ble: not_available
       user_usb:
-        status: not_currently_supported
+        status: needs_testing
         comments:
-          - the USB driver currently only supports the full-speed USB OTG peripheral of the ESP32-S2 and ESP32-S3
-      ethernet_over_usb:
-        status: not_currently_supported
-        comments:
-          - requires user USB support
+          - only the full-speed USB OTG peripheral is supported
+      ethernet_over_usb: needs_testing
       ethernet:
         status: not_currently_supported
         comments:
@@ -1121,7 +1106,7 @@ chips:
       user_usb:
         status: not_currently_supported
         comments:
-          - the USB driver currently only supports the full-speed USB OTG peripheral of the ESP32-S2 and ESP32-S3
+          - the high-speed USB OTG peripheral is not yet supported by Ariel OS
       ethernet_over_usb:
         status: not_currently_supported
         comments:

@@ -15,7 +15,7 @@
 |SPI Main Mode|<span title="needs testing">🚦</span>|
 |UART|<span title="needs testing">🚦</span>|
 |Ethernet|<span title="available in hardware, but not currently supported by Ariel OS">❌</span>[^the-built-in-ethernet-mac-is-not-yet-supported-by-ariel-os]|
-|User USB|<span title="available in hardware, but not currently supported by Ariel OS">❌</span>[^the-usb-driver-currently-only-supports-the-full-speed-usb-otg-peripheral-of-the-esp32-s2-and-esp32-s3]|
+|User USB|<span title="available in hardware, but not currently supported by Ariel OS">❌</span>[^the-high-speed-usb-otg-peripheral-is-not-yet-supported-by-ariel-os]|
 |Ethernet over USB|<span title="available in hardware, but not currently supported by Ariel OS">❌</span>[^requires-user-usb-support]|
 |Wi-Fi|<span title="needs testing">🚦</span>|
 |Bluetooth Low Energy|<span title="supported">✅</span>|
@@ -51,6 +51,6 @@ dt, dd {
 
 
 [^the-built-in-ethernet-mac-is-not-yet-supported-by-ariel-os]: The built-in Ethernet MAC is not yet supported by Ariel OS.
-[^the-usb-driver-currently-only-supports-the-full-speed-usb-otg-peripheral-of-the-esp32-s2-and-esp32-s3]: The USB driver currently only supports the full-speed USB OTG peripheral of the ESP32-S2 and ESP32-S3.
+[^the-high-speed-usb-otg-peripheral-is-not-yet-supported-by-ariel-os]: The high-speed USB OTG peripheral is not yet supported by Ariel OS.
 [^requires-user-usb-support]: Requires user USB support.
 [^requires-partitioning-support]: Requires partitioning support.
