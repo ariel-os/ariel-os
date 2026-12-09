@@ -12,6 +12,7 @@ ariel-os-log = { workspace = true }
 ariel-os-nrf-time = { workspace = true, optional = true }
 ariel-os-random = { workspace = true, optional = true }
 ariel-os-rt = { workspace = true, features = ["memory-x"] }
+ariel-os-utils = { workspace = true }
 cortex-m = { workspace = true, optional = true }
 defmt = { workspace = true, optional = true }
 embassy-embedded-hal = { workspace = true, optional = true }
@@ -137,6 +138,9 @@ executor-interrupt = [
   # Allows for setting which interrupt the library will consider as the executor interrupt.
   "nrf-modem?/os-irq",
 ]
+
+## Access to bootloader backend.
+bootloader = ["ariel-os-embassy-common/bootloader"]
 
 _test = ["embassy-nrf/nrf52840", "external-interrupts", "i2c", "spi"]
 
