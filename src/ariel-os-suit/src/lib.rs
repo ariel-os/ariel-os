@@ -65,7 +65,7 @@ impl<'a, const CHUNK_SIZE: usize, U> SuitProcessor<'a, New, CHUNK_SIZE, U> {
     }
 }
 
-impl<const CHUNK_SIZE: usize, U: DeviceUpdater> SuitProcessor<'_, Authenticated, CHUNK_SIZE, U> {
+impl<const CHUNK_SIZE: usize, T: DeviceUpdater, U: core::ops::DerefMut<Target = T>> SuitProcessor<'_, Authenticated, CHUNK_SIZE, U> {
     /// Process the manifest, including the fetching and writing into a storage backend.
     ///
     /// # Errors
@@ -98,7 +98,7 @@ impl<const CHUNK_SIZE: usize, U: DeviceUpdater> SuitProcessor<'_, Authenticated,
     }
 }
 
-impl<const CHUNK_SIZE: usize, U: DeviceUpdater> AsyncOperatingHooks
+impl<const CHUNK_SIZE: usize, T: DeviceUpdater, U: core::ops::DerefMut<Target = T>> AsyncOperatingHooks
     for SuitProcessor<'_, Authenticated, CHUNK_SIZE, U>
 {
     type ReadWriteBufferSize = generic_array::typenum::U64;
