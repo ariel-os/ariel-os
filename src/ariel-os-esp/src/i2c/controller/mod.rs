@@ -219,6 +219,12 @@ define_i2c_drivers!(I2C0);
 define_i2c_drivers!(I2C0);
 #[cfg(context = "esp32h2")]
 define_i2c_drivers!(I2C0, I2C1);
+#[cfg(context = "esp32h4")]
+define_i2c_drivers!(I2C0, I2C1);
+#[cfg(context = "esp32p4")]
+define_i2c_drivers!(I2C0, I2C1);
+#[cfg(context = "esp32s31")]
+define_i2c_drivers!(I2C0, I2C1);
 #[cfg(context = "esp32s2")]
 define_i2c_drivers!(I2C0, I2C1);
 #[cfg(context = "esp32s3")]

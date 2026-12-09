@@ -28,7 +28,10 @@ use esp_hal::{
     context = "esp32c6",
     context = "esp32c61",
     context = "esp32h2",
+    context = "esp32h4",
+    context = "esp32p4",
     context = "esp32s2",
+    context = "esp32s31",
     context = "esp32s3"
 ))]
 const MAX_FREQUENCY: Kilohertz = Kilohertz::MHz(80);
@@ -184,6 +187,12 @@ define_spi_drivers!(SPI2);
 define_spi_drivers!(SPI2);
 #[cfg(context = "esp32h2")]
 define_spi_drivers!(SPI2);
+#[cfg(context = "esp32h4")]
+define_spi_drivers!(SPI2, SPI3);
+#[cfg(context = "esp32p4")]
+define_spi_drivers!(SPI2, SPI3);
+#[cfg(context = "esp32s31")]
+define_spi_drivers!(SPI2, SPI3);
 #[cfg(context = "esp32s2")]
 define_spi_drivers!(SPI2, SPI3);
 #[cfg(context = "esp32s3")]

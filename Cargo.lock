@@ -3087,8 +3087,10 @@ dependencies = [
  "esp-wifi-sys-esp32c6",
  "esp-wifi-sys-esp32c61",
  "esp-wifi-sys-esp32h2",
+ "esp-wifi-sys-esp32h4",
  "esp-wifi-sys-esp32s2",
  "esp-wifi-sys-esp32s3",
+ "esp-wifi-sys-esp32s31",
  "esp32",
  "esp32c2",
  "esp32c3",
@@ -3096,8 +3098,10 @@ dependencies = [
  "esp32c6",
  "esp32c61",
  "esp32h2",
+ "esp32h4",
  "esp32s2",
  "esp32s3",
+ "esp32s31",
  "log",
 ]
 
@@ -3159,8 +3163,10 @@ dependencies = [
  "esp32c6",
  "esp32c61",
  "esp32h2",
+ "esp32h4",
  "esp32s2",
  "esp32s3",
+ "esp32s31",
  "ieee802154",
  "instability",
  "log",
@@ -3208,8 +3214,11 @@ dependencies = [
  "esp32c6",
  "esp32c61",
  "esp32h2",
+ "esp32h4",
+ "esp32p4",
  "esp32s2",
  "esp32s3",
+ "esp32s31",
 ]
 
 [[package]]

@@ -285,6 +285,12 @@ define_uart_drivers!(UART0, UART1);
 define_uart_drivers!(UART0, UART1, UART2);
 #[cfg(context = "esp32h2")]
 define_uart_drivers!(UART0, UART1);
+#[cfg(context = "esp32h4")]
+define_uart_drivers!(UART0, UART1);
+#[cfg(context = "esp32p4")]
+define_uart_drivers!(UART0, UART1, UART2, UART3, UART4);
+#[cfg(context = "esp32s31")]
+define_uart_drivers!(UART0, UART1, UART2, UART3);
 #[cfg(context = "esp32s2")]
 define_uart_drivers!(UART0, UART1);
 #[cfg(context = "esp32s3")]
@@ -325,6 +331,23 @@ pub fn init(peripherals: &mut crate::OptionalPeripherals) {
         context = "esp32h2" => {
             let _ = peripherals.UART0.take().unwrap();
             let _ = peripherals.UART1.take().unwrap();
+        }
+        context = "esp32h4" => {
+            let _ = peripherals.UART0.take().unwrap();
+            let _ = peripherals.UART1.take().unwrap();
+        }
+        context = "esp32p4" => {
+            let _ = peripherals.UART0.take().unwrap();
+            let _ = peripherals.UART1.take().unwrap();
+            let _ = peripherals.UART2.take().unwrap();
+            let _ = peripherals.UART3.take().unwrap();
+            let _ = peripherals.UART4.take().unwrap();
+        }
+        context = "esp32s31" => {
+            let _ = peripherals.UART0.take().unwrap();
+            let _ = peripherals.UART1.take().unwrap();
+            let _ = peripherals.UART2.take().unwrap();
+            let _ = peripherals.UART3.take().unwrap();
         }
         context = "esp32s2" => {
             let _ = peripherals.UART0.take().unwrap();

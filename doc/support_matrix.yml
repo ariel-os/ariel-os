@@ -842,6 +842,91 @@ chips:
       ethernet_over_usb: not_available
       ethernet: not_available
 
+  esp32h4hf4:
+    name: ESP32-H4HF4
+    manufacturer: Espressif
+    support:
+      gpio: needs_testing
+      debug_channel: supported
+      hwrng: supported
+      i2c_controller: needs_testing
+      spi_main: needs_testing
+      uart: needs_testing
+      logging: supported
+      storage:
+        status: not_currently_supported
+        comments:
+          - requires partitioning support
+      wifi: not_available
+      ble: supported
+      user_usb:
+        status: not_currently_supported
+        comments:
+          - the USB driver currently only supports the full-speed USB OTG peripheral of the ESP32-S2 and ESP32-S3
+      ethernet_over_usb:
+        status: not_currently_supported
+        comments:
+          - requires user USB support
+      ethernet: not_available
+
+  # Currently identical to esp32h4hf4.
+  esp32h4hrx:
+    name: ESP32-H4HRx
+    manufacturer: Espressif
+    support:
+      gpio: needs_testing
+      debug_channel: supported
+      hwrng: supported
+      i2c_controller: needs_testing
+      spi_main: needs_testing
+      uart: needs_testing
+      logging: supported
+      storage:
+        status: not_currently_supported
+        comments:
+          - requires partitioning support
+      wifi: not_available
+      ble: supported
+      user_usb:
+        status: not_currently_supported
+        comments:
+          - the USB driver currently only supports the full-speed USB OTG peripheral of the ESP32-S2 and ESP32-S3
+      ethernet_over_usb:
+        status: not_currently_supported
+        comments:
+          - requires user USB support
+      ethernet: not_available
+
+  esp32p4nrwxx:
+    name: ESP32-P4NRWxX
+    manufacturer: Espressif
+    support:
+      gpio: needs_testing
+      debug_channel: needs_testing
+      hwrng: needs_testing
+      i2c_controller: needs_testing
+      spi_main: needs_testing
+      uart: needs_testing
+      logging: needs_testing
+      storage:
+        status: not_currently_supported
+        comments:
+          - requires partitioning support
+      wifi: not_available
+      ble: not_available
+      user_usb:
+        status: not_currently_supported
+        comments:
+          - the USB driver currently only supports the full-speed USB OTG peripheral of the ESP32-S2 and ESP32-S3
+      ethernet_over_usb:
+        status: not_currently_supported
+        comments:
+          - requires user USB support
+      ethernet:
+        status: not_currently_supported
+        comments:
+          - the built-in Ethernet MAC is not yet supported by Ariel OS
+
   esp32s2:
     name: ESP32-S2
     manufacturer: Espressif
@@ -1015,6 +1100,36 @@ chips:
       wifi: supported
       ble: supported
       ethernet: not_available
+
+  esp32s31nrvx:
+    name: ESP32-S31NRVx
+    manufacturer: Espressif
+    support:
+      gpio: needs_testing
+      debug_channel: supported
+      hwrng: supported
+      i2c_controller: needs_testing
+      spi_main: needs_testing
+      uart: needs_testing
+      logging: supported
+      storage:
+        status: not_currently_supported
+        comments:
+          - requires partitioning support
+      wifi: needs_testing
+      ble: supported
+      user_usb:
+        status: not_currently_supported
+        comments:
+          - the USB driver currently only supports the full-speed USB OTG peripheral of the ESP32-S2 and ESP32-S3
+      ethernet_over_usb:
+        status: not_currently_supported
+        comments:
+          - requires user USB support
+      ethernet:
+        status: not_currently_supported
+        comments:
+          - the built-in Ethernet MAC is not yet supported by Ariel OS
 
   stm32c031c6:
     name: STM32C031C6

@@ -30,6 +30,18 @@ pub fn init(peripherals: &mut crate::OptionalPeripherals) {
             let _ = peripherals.I2C0.take().unwrap();
             let _ = peripherals.I2C1.take().unwrap();
         }
+        context = "esp32h4" => {
+            let _ = peripherals.I2C0.take().unwrap();
+            let _ = peripherals.I2C1.take().unwrap();
+        }
+        context = "esp32p4" => {
+            let _ = peripherals.I2C0.take().unwrap();
+            let _ = peripherals.I2C1.take().unwrap();
+        }
+        context = "esp32s31" => {
+            let _ = peripherals.I2C0.take().unwrap();
+            let _ = peripherals.I2C1.take().unwrap();
+        }
         context = "esp32s2" => {
             let _ = peripherals.I2C0.take().unwrap();
             let _ = peripherals.I2C1.take().unwrap();

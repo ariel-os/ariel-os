@@ -713,6 +713,74 @@ contexts:
     env:
       CHIP_NVM_SIZE_BYTES: "$(16384 * 1024)"
 
+  - name: esp32h4
+    parent: esp
+    selects:
+      - riscv
+    provides:
+      - has_ble_esp
+      - has_usb_cdc_acm
+      - sw/benchmark
+    provides_unique: [c-function-abort]
+    env:
+      RUSTC_TARGET: riscv32imafc-unknown-none-elf
+      PROBE_RS_CHIP: esp32h4
+      PROBE_RS_PROTOCOL: jtag
+      CARGO_TARGET_PREFIX: CARGO_TARGET_RISCV32IMAFC_UNKNOWN_NONE_ELF
+      RUSTFLAGS:
+        # `target_feature = "f"` is not available on stable Rust.
+        - --cfg riscv32imafc
+
+  - name: esp32h4hf4
+    parent: esp32h4
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
+
+  - name: esp32h4hrx
+    parent: esp32h4
+
+  - name: esp32p4
+    parent: esp
+    selects:
+      - riscv
+    provides:
+      - has_usb_cdc_acm
+      - sw/benchmark
+    provides_unique: [c-function-abort]
+    env:
+      RUSTC_TARGET: riscv32imafc-unknown-none-elf
+      PROBE_RS_CHIP: esp32p4
+      PROBE_RS_PROTOCOL: jtag
+      CARGO_TARGET_PREFIX: CARGO_TARGET_RISCV32IMAFC_UNKNOWN_NONE_ELF
+      RUSTFLAGS:
+        # `target_feature = "f"` is not available on stable Rust.
+        - --cfg riscv32imafc
+
+  - name: esp32p4nrwxx
+    parent: esp32p4
+
+  - name: esp32s31
+    parent: esp
+    selects:
+      - riscv
+    provides:
+      - has_ble_esp
+      - has_wifi_esp
+      - has_usb_cdc_acm
+      - sw/benchmark
+    provides_unique: [c-function-abort]
+    env:
+      RUSTC_TARGET: riscv32imafc-unknown-none-elf
+      PROBE_RS_CHIP: esp32s31
+      PROBE_RS_PROTOCOL: jtag
+      CARGO_TARGET_PREFIX: CARGO_TARGET_RISCV32IMAFC_UNKNOWN_NONE_ELF
+      RUSTFLAGS:
+        # `target_feature = "f"` is not available on stable Rust.
+        - --cfg riscv32imafc
+
+  - name: esp32s31nrvx
+    parent: esp32s31
+
   - name: esp32s2
     parent: esp
     selects:
@@ -2685,6 +2753,7 @@ builders:
           - rustup ${CARGO_TOOLCHAIN} target add thumbv8m.main-none-eabihf
           - rustup ${CARGO_TOOLCHAIN} target add riscv32imc-unknown-none-elf
           - rustup ${CARGO_TOOLCHAIN} target add riscv32imac-unknown-none-elf
+          - rustup ${CARGO_TOOLCHAIN} target add riscv32imafc-unknown-none-elf
           - rustup ${CARGO_TOOLCHAIN} component add rust-src llvm-tools
           - if command -v espup >/dev/null; then espup update --toolchain-version 1.100.0.0 --targets=esp32,esp32s2,esp32s3; fi
 
