@@ -3,21 +3,45 @@
 use static_cell::StaticCell;
 use trouble_host::{HostResources, prelude::DefaultPacketPool};
 
-/// Maximum Transmission Unit (MTU) for BLE connections. 27 should work for all BLE versions.
+/// Size of the L2CAP buffers the controller is configured with, on controllers that take one (the SDC
+/// on nRF). 27 should work for all BLE versions.
 ///
-/// Since bluetooth 4.2, this can be increased to 251 bytes.
-// TODO: add the ability to configure this value.
-pub const MTU: usize = 27;
+/// Since bluetooth 4.2, this can be increased to 251 bytes, with `CONFIG_BLE_L2CAP_MTU`.
+pub const L2CAP_MTU: usize = ariel_os_utils::usize_from_env_or!(
+    "CONFIG_BLE_L2CAP_MTU",
+    27,
+    "size of the BLE controller's L2CAP buffers"
+);
 
 /// Maximum number of concurrent connections to be handled by the BLE stack, minimum 1.
-pub const MAX_CONNS: usize = 1;
+///
+/// Set it with `CONFIG_BLE_MAX_CONNS`.
+pub const MAX_CONNS: usize = ariel_os_utils::usize_from_env_or!(
+    "CONFIG_BLE_MAX_CONNS",
+    1,
+    "maximum number of concurrent BLE connections"
+);
 /// Maximum number of concurrent channels to be handled by the BLE stack (not including GATT), minimum 1.
-pub const MAX_CHANNELS: usize = 1;
+///
+/// Set it with `CONFIG_BLE_MAX_CHANNELS`.
+pub const MAX_CHANNELS: usize = ariel_os_utils::usize_from_env_or!(
+    "CONFIG_BLE_MAX_CHANNELS",
+    1,
+    "maximum number of concurrent BLE L2CAP channels"
+);
+
+const _: () = assert!(MAX_CONNS >= 1, "CONFIG_BLE_MAX_CONNS must be at least 1");
+const _: () = assert!(
+    MAX_CHANNELS >= 1,
+    "CONFIG_BLE_MAX_CHANNELS must be at least 1"
+);
 
 static HOST_RESOURCES: StaticCell<BleHostResources> = StaticCell::new();
 
 /// Alias for the BLE host resources, setting the generic parameters to the constants for convenience.
-pub type BleHostResources = HostResources<DefaultPacketPool, MAX_CONNS, MAX_CHANNELS, MTU>;
+///
+/// The last parameter is the number of advertising sets: one.
+pub type BleHostResources = HostResources<DefaultPacketPool, MAX_CONNS, MAX_CHANNELS, 1>;
 
 /// Initializes the BLE host resources.
 ///

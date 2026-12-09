@@ -386,6 +386,7 @@ dependencies = [
  "ariel-os-nrf-time",
  "ariel-os-random",
  "ariel-os-rt",
+ "ariel-os-utils",
  "cortex-m",
  "defmt 1.1.1",
  "embassy-embedded-hal",
