@@ -65,6 +65,15 @@ esp-println = { workspace = true, optional = true, features = ["esp32c61"] }
 [target.'cfg(context = "esp32h2")'.dependencies]
 esp-println = { workspace = true, optional = true, features = ["esp32h2"] }
 
+[target.'cfg(context = "esp32h4")'.dependencies]
+esp-println = { workspace = true, optional = true, features = ["esp32h4"] }
+
+[target.'cfg(context = "esp32p4")'.dependencies]
+esp-println = { workspace = true, optional = true, features = ["esp32p4"] }
+
+[target.'cfg(context = "esp32s31")'.dependencies]
+esp-println = { workspace = true, optional = true, features = ["esp32s31"] }
+
 [target.'cfg(context = "esp32s2")'.dependencies]
 esp-println = { workspace = true, optional = true, features = ["esp32s2"] }
 

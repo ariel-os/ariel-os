@@ -47,6 +47,18 @@ pub fn init(peripherals: &mut crate::OptionalPeripherals) {
         context = "esp32h2" => {
             let _ = peripherals.SPI2.take().unwrap();
         }
+        context = "esp32h4" => {
+            let _ = peripherals.SPI2.take().unwrap();
+            let _ = peripherals.SPI3.take().unwrap();
+        }
+        context = "esp32p4" => {
+            let _ = peripherals.SPI2.take().unwrap();
+            let _ = peripherals.SPI3.take().unwrap();
+        }
+        context = "esp32s31" => {
+            let _ = peripherals.SPI2.take().unwrap();
+            let _ = peripherals.SPI3.take().unwrap();
+        }
         context = "esp32s2" => {
             let _ = peripherals.SPI2.take().unwrap();
             let _ = peripherals.SPI3.take().unwrap();

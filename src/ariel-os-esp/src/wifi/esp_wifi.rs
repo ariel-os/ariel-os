@@ -1,20 +1,23 @@
 use ariel_os_log::{debug, info};
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Timer};
-use esp_radio::wifi::{Config, ControllerConfig, Interface, WifiController, sta::StationConfig};
+use esp_radio::wifi::{
+    AuthenticationMethodConfig, Config, ControllerConfig, Interface, WifiController,
+    sta::StationConfig,
+};
 
-pub type NetworkDevice = Interface<'static>;
+pub type NetworkDevice = Interface;
 
 pub fn init(peripherals: &mut crate::OptionalPeripherals, spawner: Spawner) -> NetworkDevice {
     let config = ControllerConfig::default();
     let wifi = peripherals.WIFI.take().unwrap();
 
     // (swallowing the `WifiError` here, it pulls in quite a bit of fmt code.)
-    let (controller, interfaces) = esp_radio::wifi::new(wifi, config).ok().unwrap();
+    let controller = WifiController::new(wifi, config).ok().unwrap();
 
     spawner.spawn(connection(controller).unwrap());
 
-    interfaces.station
+    Interface::station()
 }
 
 #[embassy_executor::task]
@@ -24,8 +27,10 @@ async fn connection(mut controller: WifiController<'static>) {
     debug!("Configuring Wi-Fi");
     let client_config = Config::Station(
         StationConfig::default()
-            .with_ssid(crate::wifi::WIFI_NETWORK)
-            .with_password(crate::wifi::WIFI_PASSWORD.into()),
+            .with_ssid(crate::wifi::WIFI_NETWORK.try_into().ok().unwrap())
+            .with_authentication(AuthenticationMethodConfig::Wpa2Personal(
+                crate::wifi::WIFI_PASSWORD.try_into().ok().unwrap(),
+            )),
     );
 
     // (swallowing the `WifiError` here, it pulls in quite a bit of fmt code.)

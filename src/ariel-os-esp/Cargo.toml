@@ -31,6 +31,7 @@ esp-hal = { workspace = true, default-features = false, features = [
   "optfield",
   "rt",
 ] }
+linkme = { workspace = true }
 portable-atomic = { workspace = true }
 
 esp-radio = { workspace = true, default-features = false, features = [
@@ -111,6 +112,30 @@ esp-radio = { workspace = true, default-features = false, features = [
   "esp32h2",
 ], optional = true }
 esp-sync = { workspace = true, optional = true, features = ["esp32h2"] }
+
+[target.'cfg(context = "esp32h4")'.dependencies]
+esp-alloc = { workspace = true, features = ["esp32h4"] }
+esp-bootloader-esp-idf = { workspace = true, features = ["esp32h4"] }
+esp-hal = { workspace = true, features = ["esp32h4", "float-save-restore"] }
+esp-radio = { workspace = true, default-features = false, features = [
+  "esp32h4",
+], optional = true }
+esp-sync = { workspace = true, optional = true, features = ["esp32h4"] }
+
+[target.'cfg(context = "esp32p4")'.dependencies]
+esp-alloc = { workspace = true, features = ["esp32p4"] }
+esp-bootloader-esp-idf = { workspace = true, features = ["esp32p4"] }
+esp-hal = { workspace = true, features = ["esp32p4", "float-save-restore"] }
+esp-sync = { workspace = true, optional = true, features = ["esp32p4"] }
+
+[target.'cfg(context = "esp32s31")'.dependencies]
+esp-alloc = { workspace = true, features = ["esp32s31"] }
+esp-bootloader-esp-idf = { workspace = true, features = ["esp32s31"] }
+esp-hal = { workspace = true, features = ["esp32s31", "float-save-restore"] }
+esp-radio = { workspace = true, default-features = false, features = [
+  "esp32s31",
+], optional = true }
+esp-sync = { workspace = true, optional = true, features = ["esp32s31"] }
 
 [target.'cfg(context = "esp32s2")'.dependencies]
 esp-alloc = { workspace = true, features = ["esp32s2"] }

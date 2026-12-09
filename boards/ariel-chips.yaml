@@ -34,6 +34,10 @@ ariel:
     - esp32c6fx4
     - esp32h2fh2s
     - esp32h2fh4s
+    - esp32h4hf4
+    - esp32h4hrx
+    - esp32p4nrwxx
+    - esp32s31nrvx
     - esp8684-wroom-02c-h2
     - esp8684-wroom-02c-h4
     - esp8684h2
