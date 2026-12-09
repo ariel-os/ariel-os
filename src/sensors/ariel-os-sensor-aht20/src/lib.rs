@@ -84,9 +84,9 @@ fn t_accuracy(temp: i32) -> SampleMetadata {
             scaling: -1,
         }
     }
-    // Otherwise we are outstide of the scope of work of the sensor
+    // Otherwise we are outside of the scope of work of the sensor.
     else {
-        unreachable!("We are outside of the working conditions of this sensor");
+        SampleMetadata::UnknownAccuracy
     }
 }
 
@@ -128,4 +128,75 @@ fn calculate_crc(data: &[u8]) -> u8 {
 /// Checks that the data leads to the expected crc.
 fn check_crc(data: &[u8], expected_crc: u8) -> bool {
     calculate_crc(data) == expected_crc
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn t_accuracy_out_of_range() {
+        // Below -40°C
+        assert_eq!(t_accuracy(-500), SampleMetadata::UnknownAccuracy);
+        assert_eq!(t_accuracy(-401), SampleMetadata::UnknownAccuracy);
+        // Above 85°C
+        assert_eq!(t_accuracy(851), SampleMetadata::UnknownAccuracy);
+        assert_eq!(t_accuracy(1499), SampleMetadata::UnknownAccuracy);
+        // Limit values have a known accuracy.
+        assert_ne!(t_accuracy(-400), SampleMetadata::UnknownAccuracy);
+        assert_ne!(t_accuracy(850), SampleMetadata::UnknownAccuracy);
+    }
+
+    #[test]
+    fn t_accuracy_ranges() {
+        // -40.0 °C to 20 °C
+        assert_eq!(
+            t_accuracy(0),
+            SampleMetadata::SymmetricalError {
+                deviation: 15,
+                bias: 0,
+                scaling: -1,
+            }
+        );
+        // 20 °C to 60 ° C
+        assert_eq!(
+            t_accuracy(350),
+            SampleMetadata::SymmetricalError {
+                deviation: 3,
+                bias: 0,
+                scaling: -1,
+            }
+        );
+        // 60 °C to 85 °C
+        assert_eq!(
+            t_accuracy(750),
+            SampleMetadata::SymmetricalError {
+                deviation: 20,
+                bias: 0,
+                scaling: -1,
+            }
+        );
+    }
+
+    #[test]
+    fn h_accuracy_ranges() {
+        // 0 %RH to 80 %RH
+        assert_eq!(
+            h_accuracy(20),
+            SampleMetadata::SymmetricalError {
+                deviation: 2,
+                bias: 0,
+                scaling: 0
+            }
+        );
+        // 80 %RH to 100 %RH
+        assert_eq!(
+            h_accuracy(90),
+            SampleMetadata::SymmetricalError {
+                deviation: 5,
+                bias: 0,
+                scaling: 0
+            }
+        );
+    }
 }
