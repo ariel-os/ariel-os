@@ -28,14 +28,17 @@ However, to specifically choose probe-rs as the host tool, the `probe-rs` [laze 
 > probe-rs is currently focused on *debug interface protocols* only.
 > It does not support other serial protocols used for [flashing through bootloaders](#flashing-through-bootloaders).
 
-<!-- NOTE: We refer to flashing a *board*, not just a microcontroller, as the flash memory may be outside the microcontroller. -->
+<!-- NOTE: We refer to flashing a *board*, not just a microcontroller, as the non-volatile memory may be outside the microcontroller. -->
 ## Flashing a Board
 
-In general, there are two ways of writing the firmware to the flash memory (or memories) where the processor(s) execute(s) from---i.e., to flash the board: either by using a debug interface protocol, or by booting into a bootloader available on the board and then using one of its supported methods.
+In general, there are two ways of writing the firmware to the [non-volatile memory][nvm-glossary-book] (or memories) where the processor(s) execute(s) from---i.e., to flash the board: either by using a debug interface protocol, or by booting into a bootloader available on the board and then using one of its supported methods.
+
+> [!TIP]
+> Writing the firmware to non-volatile memory is called flashing because flash memory has historically been the only common kind of reprogrammable non-volatile memory used to store firmware in microcontrollers.
 
 ### Flashing Trough Debug Interface Protocols
 
-As debug interface protocols allow arbitrarily writing to system memory, they allow downloading the firmware into the flash memory, at the necessary location.
+As debug interface protocols allow arbitrarily writing to system memory, they allow downloading the firmware into the non-volatile memory, at the necessary location.
 When the debug interface is available (e.g., during development), this is generally the preferred option, unless flashing through the bootloader is faster in practice.
 After flashing has completed, debug interface protocols allow rebooting the microcontroller into the newly-flashed firmware.
 Alternatively, debug probes also often feature a wire that allows asserting the reset signal of the microcontroller, thus triggering a hardware reset.
@@ -46,12 +49,12 @@ Ariel OS provides the [laze tasks][laze-tasks-book] listed in the following tab
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `run`             | Compiles, flashes, and runs an application. The [debug channel output](#debug-channel-transports) is printed in the terminal. |
 | `flash`           | Compiles and flashes an application, before rebooting the target.                                                             |
-| `flash-erase-all` | Erases the entire flash memory, including user data. Unlocks it if locked.                                                    |
+| `flash-erase-all` | Erases the entire non-volatile memory, including user data. Unlocks it if locked.                                             |
 | `reset`           | Reboots the target.                                                                                                           |
 
 > [!TIP]
-> Debug interface protocols also allow writing the firmware to RAM (instead of flash) and rebooting from there, which could be useful during development as flash endurance is limited.
-> However, as microcontrollers have much less RAM than flash, this is not often applicable, and not currently supported by Ariel OS.
+> Debug interface protocols also allow writing the firmware to RAM (instead of non-volatile memory) and rebooting from there, which could be useful during development as non-volatile memory endurance is limited.
+> However, as microcontrollers have much less RAM than non-volatile memory, this is not often applicable, and not currently supported by Ariel OS.
 
 > [!TIP]
 > As debug interface protocols offer more functionality than bootloaders, and are usually easier to use in an automated fashion, they are generally preferred as the flashing method.
@@ -160,3 +163,4 @@ In particular, [`ariel_os::debug::exit()`][debug-console-exit-book] is currently
 [segger-rtt]: https://www.segger.com/products/debug-probes/j-link/technology/about-real-time-transfer/
 [semihosting-cratesio]: https://crates.io/crates/semihosting
 [debug-console-exit-book]: ./debug-console.md#closing-the-debug-console-from-firmware
+[nvm-glossary-book]: ./glossary.md#non-volatile-memory
