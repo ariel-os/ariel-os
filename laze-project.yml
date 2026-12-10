@@ -1496,6 +1496,12 @@ modules:
       global:
         CARGO_RUNNER: '"espflash flash --monitor --partition-table ${ESP_PARTITION_FILE}"'
     tasks:
+      flash-erase-all:
+        help: Erases the entire non-volatile memory, including user data.
+        build: false
+        cmd:
+          - espflash erase-flash
+
       flash:
         help: flash the target using `espflash`
         cmd:
@@ -1527,7 +1533,7 @@ modules:
 
     tasks:
       flash-erase-all:
-        help: Erases the whole chip including user data. Unlocks it if locked.
+        help: Erases the entire non-volatile memory, including user data. Unlocks it if locked.
         build: false
         cmd:
           - probe-rs erase --chip ${PROBE_RS_CHIP} --allow-erase-all $@
