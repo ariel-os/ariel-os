@@ -1,0 +1,67 @@
+version: 0.5.0
+targets:
+  # See schematic from Nordic download files :
+  # https://www.nordicsemi.com/Products/Development-hardware/nRF54L15-Tag/Downloads?lang=en#infotabs
+  nrf54l15-tag-app:
+    chip: nrf54l15-app
+    leds:
+      # This is actually a single RBG LED but we don't support it right now
+      # So it is split across 3 single channel LEDs.
+      # led0
+      - color: red
+        pin: P2_08
+        active: low
+        aliases:
+          - LED1_RED
+      # led1
+      - color: green
+        pin: P2_10
+        active: low
+        aliases:
+          - LED1_GREEN
+      # led2
+      - color: blue
+        pin: P2_09
+        active: low
+        aliases:
+          - LED1_BLUE
+      # - Unpopulated footprints: LED2
+      # # led3
+      # - color: red
+      #   pin: P0_02
+      #   active: low
+      #   aliases:
+      #     - LED2_RED
+      # # led4
+      # - color: green
+      #   pin: P0_04
+      #   active: low
+      #   aliases:
+      #     - LED2_GREEN
+      # # led5
+      # - color: blue
+      #   pin: P2_07
+      #   active: low
+      #   aliases:
+      #     - LED2_BLUE
+
+    buttons:
+      # button0
+      - pin: P0_00
+        resistor: none
+        active: low
+        aliases:
+          - BTN1
+      # - Unpopulated footprints: BTN2
+      # - pin: P0_01
+      #   resistor: none
+      #   active: low
+      #   aliases:
+      #     - BTN2
+
+    # i2c not supported currently
+    # i2c:
+    #  - sda_pin: P1_12
+    #    scl_pin: P1_11
+    #    possible_peripherals:
+    #      - SERIAL20

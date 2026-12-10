@@ -15,6 +15,7 @@
 - [nRF52840-DK](./nrf52840-dk.md)
 - [nRF5340-DK](./nrf5340-dk.md)
 - [nRF54L15-DK](./nrf54l15-dk.md)
+- [nRF54L15 Tag](./nrf54l15-tag.md)
 - [nRF9151-DK](./nrf9151-dk.md)
 - [nRF9160-DK](./nrf9160-dk.md)
 - [Qorvo DWM3001CDK](./qorvo-dwm3001cdk.md)

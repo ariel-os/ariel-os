@@ -1572,6 +1572,12 @@ builders:
     tier: "2"
     support:
 
+  nrf54l15-tag-app:
+    chip: nrf54l15-app
+    tier: "2"
+    support:
+      ble: supported
+
   nrf9151-dk:
     chip: nrf9151
     tier: "2"
@@ -1976,6 +1982,11 @@ boards:
     builders:
       - nrf54l15dk-app
    #  - nrf54l15dk-vpr
+
+  - name: nRF54L15 Tag
+    url: https://web.archive.org/web/20260815155545/https://www.nordicsemi.com/Products/Development-hardware/nRF54L15-Tag
+    builders:
+      - nrf54l15-tag-app
 
   - name: nRF9151-DK
     url: https://web.archive.org/web/20250622211955/https://www.nordicsemi.com/Products/Development-hardware/nRF9151-DK

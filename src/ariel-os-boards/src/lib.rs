@@ -39,7 +39,8 @@ cfg_select! {
     } context = "nrf52840dk" => { include!("nrf52840dk.rs"); } context = "nrf52dk" => {
     include!("nrf52dk.rs"); } context = "nrf5340dk-app" => {
     include!("nrf5340dk-app.rs"); } context = "nrf5340dk-net" => {
-    include!("nrf5340dk-net.rs"); } context = "nrf54l15dk-app" => {
+    include!("nrf5340dk-net.rs"); } context = "nrf54l15-tag-app" => {
+    include!("nrf54l15-tag-app.rs"); } context = "nrf54l15dk-app" => {
     include!("nrf54l15dk-app.rs"); } context = "nrf9151-dk" => {
     include!("nrf9151-dk.rs"); } context = "nrf9160dk-nrf9160" => {
     include!("nrf9160dk-nrf9160.rs"); } context = "particle-xenon" => {
