@@ -85,7 +85,12 @@ fn main() {
     }
 
     #[cfg(feature = "esp-partition")]
-    ariel_os_nvm_layout::partition_table::esp::gen_esp_partition_table();
+    {
+        let inputs = ariel_os_nvm_layout::partition_table::esp::Inputs {
+            nvm: ariel_os_nvm_layout::Nvm::from_env(),
+        };
+        ariel_os_nvm_layout::partition_table::esp::gen_esp_partition_table(&inputs);
+    }
 
     println!("cargo:rustc-link-search={}", out.display());
 }

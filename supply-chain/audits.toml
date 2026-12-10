@@ -884,7 +884,7 @@ end = "2026-09-01"
 
 [[trusted.memsolve]]
 criteria = "safe-to-deploy"
-user-id = 407161 # Koen Zandberg (bergzand)
+user-id = 407161
 start = "2026-06-16"
 end = "2027-10-04"
 
