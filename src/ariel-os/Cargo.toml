@@ -102,7 +102,7 @@ coap-server-config-demokeys = ["ariel-os-coap/coap-server-config-demokeys"]
 coap-server-config-unprotected = [
   "ariel-os-coap/coap-server-config-unprotected",
 ]
-coap-transport-udp = ["ariel-os-coap/coap-transport-udp"]
+coap-transport-udp = ["ariel-os-coap/coap-transport-udp", "net"]
 # Forwarded features that are not even user selected, but influenced by the
 # build system that knows who provides an abort and assert handler.
 liboscore-provide-abort = ["ariel-os-coap/liboscore-provide-abort"]
@@ -122,7 +122,7 @@ uart = ["ariel-os-embassy/uart"]
 ## Enables USB support.
 usb = ["ariel-os-embassy/usb"]
 ## Enables USB HID support.
-usb-hid = ["ariel-os-embassy/usb-hid"]
+usb-hid = ["ariel-os-embassy/usb-hid", "usb"]
 
 #! ## System configuration
 #! The [`macro@config`] attribute macro allows to provide configuration for
@@ -161,34 +161,34 @@ infini-core = ["ariel-os-threads?/infini-core"]
 # [laze](https://github.com/kaspar030/laze) based on what the board supports,
 # and don't need to be selected manually.
 # Selects Ethernet over USB (USB CDC-NCM).
-usb-ethernet = ["ariel-os-embassy/usb-ethernet"]
+usb-ethernet = ["ariel-os-embassy/usb-ethernet", "net", "usb"]
 # Selects Wi-Fi (with the CYW43 chip).
-wifi-cyw43 = ["ariel-os-embassy/wifi-cyw43"]
+wifi-cyw43 = ["ariel-os-embassy/wifi-cyw43", "net"]
 # Selects Wi-Fi (on ESP chips).
-wifi-esp = ["ariel-os-embassy/wifi-esp"]
+wifi-esp = ["ariel-os-embassy/wifi-esp", "net"]
 # Selects STM32 Ethernet
-ethernet-stm32 = ["ariel-os-embassy/ethernet-stm32"]
+ethernet-stm32 = ["ariel-os-embassy/ethernet-stm32", "net"]
 # Selects Ethernet via a WIZnet SPI chip.
-ethernet-wiznet = ["ariel-os-embassy/ethernet-wiznet"]
+ethernet-wiznet = ["ariel-os-embassy/ethernet-wiznet", "net", "spi"]
 # Selects the W5500 as the WIZnet chip in use.
-wiznet-w5500 = ["ariel-os-embassy/wiznet-w5500"]
+wiznet-w5500 = ["ariel-os-embassy/wiznet-w5500", "net", "spi"]
 # Selects the W5100S as the WIZnet chip in use.
-wiznet-w5100s = ["ariel-os-embassy/wiznet-w5100s"]
+wiznet-w5100s = ["ariel-os-embassy/wiznet-w5100s", "net", "spi"]
 # Selects the W6100 as the WIZnet chip in use.
-wiznet-w6100 = ["ariel-os-embassy/wiznet-w6100"]
+wiznet-w6100 = ["ariel-os-embassy/wiznet-w6100", "net", "spi"]
 # Selects the W6300 as the WIZnet chip in use.
-wiznet-w6300 = ["ariel-os-embassy/wiznet-w6300"]
+wiznet-w6300 = ["ariel-os-embassy/wiznet-w6300", "net", "spi"]
 # Selects the network backend that goes through tun/tap (native only).
-tuntap = ["ariel-os-embassy/tuntap"]
+tuntap = ["ariel-os-embassy/tuntap", "net"]
 # Selects LTE-M on nRF SiPs (currently only available on nRF91 SiPs).
-ltem-nrf-modem = ["ariel-os-embassy/ltem-nrf-modem", "nrf91-modem"]
+ltem-nrf-modem = ["ariel-os-embassy/ltem-nrf-modem", "net", "nrf91-modem"]
 
 # ## Bluetooth support
 ble = ["ariel-os-embassy/ble"]
 # Selects BLE (with the CYW43 chip).
-ble-cyw43 = ["ariel-os-embassy/ble-cyw43"]
+ble-cyw43 = ["ariel-os-embassy/ble-cyw43", "ble"]
 # Selects BLE (on ESP chips).
-ble-esp = ["ariel-os-embassy/ble-esp"]
+ble-esp = ["ariel-os-embassy/ble-esp", "ble"]
 # Enables BLE to act as a central. Can be used in conjunction with `ble-peripheral`.
 ble-central = ["ariel-os-embassy/ble-central", "ble"]
 # Enables BLE to act as a peripheral. Can be used in conjunction with `ble-central`.
