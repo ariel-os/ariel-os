@@ -213,7 +213,6 @@ dependencies = [
 name = "ariel-os-embassy"
 version = "0.6.0"
 dependencies = [
- "ariel-os-boards",
  "ariel-os-buildinfo",
  "ariel-os-debug",
  "ariel-os-embassy-common",
@@ -332,6 +331,7 @@ dependencies = [
  "embedded-io 0.7.1",
  "embedded-storage",
  "embedded-storage-async",
+ "linkme",
 ]
 
 [[package]]
