@@ -65,6 +65,7 @@ pub fn main() {
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf52dk\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf5340dk-app\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf5340dk-net\"))");
+    println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf54l15-tag-app\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf54l15dk-app\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf9151-dk\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf9160dk-nrf9160\"))");

@@ -31,6 +31,7 @@
   - [nRF52-DK](./boards/nrf52-dk.md)
   - [nRF52840-DK](./boards/nrf52840-dk.md)
   - [nRF5340-DK](./boards/nrf5340-dk.md)
+  - [nRF54L15 Tag](./boards/nrf54l15-tag.md)
   - [nRF54L15-DK](./boards/nrf54l15-dk.md)
   - [nRF9151-DK](./boards/nrf9151-dk.md)
   - [nRF9160-DK](./boards/nrf9160-dk.md)
