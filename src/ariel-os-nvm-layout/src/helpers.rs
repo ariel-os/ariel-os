@@ -16,7 +16,8 @@ fn parse_dec_or_hex(input: &str) -> Result<u64, std::num::ParseIntError> {
 /// Get an u64 value (hex or dec) from env or panic.
 /// # Panics
 /// Panics if the env var is not set or does not parse as `u64` in hex or decimal.
-pub(crate) fn u64_from_env(key: &'static str) -> u64 {
+#[must_use]
+pub fn u64_from_env(key: &'static str) -> u64 {
     parse_dec_or_hex(
         &env_var_and_rerun_if_changed(key).unwrap_or_else(|_| panic!("{key} env var not set")),
     )
@@ -27,7 +28,8 @@ pub(crate) fn u64_from_env(key: &'static str) -> u64 {
 /// # Panics
 /// Panics then `key` is in env but does not parse as `u64` in hex or decimal.
 #[allow(unused, reason = "conditional compilation")]
-pub(crate) fn u64_from_env_maybe(key: &'static str) -> Option<u64> {
+#[must_use]
+pub fn u64_from_env_maybe(key: &'static str) -> Option<u64> {
     if let Ok(value) = &env_var_and_rerun_if_changed(key) {
         Some(
             parse_dec_or_hex(value)
