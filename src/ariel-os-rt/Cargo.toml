@@ -62,6 +62,7 @@ memory-x = ["dep:ariel-os-nvm-layout", "ariel-os-nvm-layout?/memory-x"]
 
 embassy-boot-loader = []
 embassy-boot-application = []
+esp-device-update = ["esp-partition"]
 esp-partition = [
   "dep:ariel-os-nvm-layout",
   "ariel-os-nvm-layout?/esp-partition",
