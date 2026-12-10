@@ -1523,7 +1523,7 @@ modules:
 
     env:
       global:
-        CARGO_RUNNER: "'probe-rs run ${PROBE_RS_PROTOCOL} --chip ${PROBE_RS_CHIP} --preverify'"
+        CARGO_RUNNER: "'probe-rs run ${PROBE_RS_PROTOCOL} --chip ${PROBE_RS_CHIP} --idf-partition-table ${relroot}/${ESP_PARTITION_FILE} --preverify'"
 
     tasks:
       flash-erase-all:
@@ -1535,7 +1535,7 @@ modules:
       flash:
         help: Flashes the target using probe-rs
         cmd:
-          - probe-rs download --chip ${PROBE_RS_CHIP} ${out} $@
+          - probe-rs download --chip ${PROBE_RS_CHIP} --idf-partition-table ${relroot}/${ESP_PARTITION_FILE} ${out} $@
           - probe-rs reset --chip ${PROBE_RS_CHIP}
 
       attach:
