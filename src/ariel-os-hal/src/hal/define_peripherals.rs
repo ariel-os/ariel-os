@@ -185,25 +185,28 @@ macro_rules! group_peripherals {
 #[cfg(feature = "uart")]
 #[macro_export]
 macro_rules! define_uarts {
-    ( $( { $($args:tt)+ } ),* $(,)? ) => {
+    // `host_facing` is captured as `tt` instead of `literal`, so that `_define_host_facing_uarts!`
+    // can still match it against `true`/`false`.
+    ( $( { name: $name:ident, device: $device:ident, tx: $tx:ident, rx: $rx:ident, host_facing: $host_facing:tt } ),* $(,)? ) => {
         $(
-            $crate::define_uart!{ $($args)+ }
+            $crate::define_uart!{ name: $name, device: $device, tx: $tx, rx: $rx, host_facing: $host_facing }
         )*
 
         $crate::_define_host_facing_uarts!{
-            // Note that this does *not* create an outer separator; instead, the inner macro
-            // creates a trailing comma for each item.
-            $(
-                $crate::_uart_get_host_facing_names!{ $($args)+ }
-            ),*
+            // FIXME: `HOST_FACING_UART_2` can only be accessed by applications that have some prior
+            // knowledge of multiple UARTs being available, and, more importantly, have negotiated
+            // between their components which one takes which. Once any future mechanism enables
+            // that negotiation, these types will need to be advertised to this mechanism.
+            [HOST_FACING_UART HOST_FACING_UART_2]
+            $( $host_facing $name )*
         }
-    }
+    };
 }
 
 #[cfg(not(feature = "uart"))]
 #[macro_export]
 macro_rules! define_uarts {
-    ( $($_:tt)+ ) => {};
+    ( $($_:tt)* ) => {};
 }
 
 /// Creates a struct of the given `name`, containing all peripherals needed to set up a UART.
@@ -255,32 +258,23 @@ macro_rules! define_uart {
     ( $($_:tt)+ ) => {};
 }
 
+// Hands out the bracketed alias names, in order, to the UARTs marked `true`. UARTs left over once
+// the names run out get no alias.
 #[macro_export]
-macro_rules! _uart_get_host_facing_names {
-    ( name: $name:ident, device: $_device:ident, tx: $_tx:ident, rx: $_rx:ident, host_facing: true ) => {
-        $name
-    };
-    ( name: $_name:ident, device: $_device:ident, tx: $_tx:ident, rx: $_rx:ident, host_facing: false ) => {};
-}
-
-#[macro_export]
+#[doc(hidden)]
 macro_rules! _define_host_facing_uarts {
-    () => {};
-    ( $name:ty ) => {
-        pub type HOST_FACING_UART = $name;
+    // All UARTs processed.
+    ( [$($_aliases:ident)*] ) => {};
+    // Ran out of alias names; remaining UARTs get no alias.
+    ( [] $($_rest:tt)* ) => {};
+    // Skip the non-host-facing UART.
+    ( [$($aliases:ident)*] false $_name:ident $($rest:tt)* ) => {
+        $crate::_define_host_facing_uarts!{ [$($aliases)*] $($rest)* }
     };
-    ( $name:ty, $name2:ty $(, $($_:ty),+)? ) => {
-        pub type HOST_FACING_UART = $name;
-        // FIXME: This can only be accessed by application that have some prior knowledge of
-        // multiple UARTs being available, and, more importantly, has negotiated between its
-        // components which one takes which. Once any future mechanism enables that negotiation,
-        // these types will need to be advertised to this mechanism.
-        pub type HOST_FACING_UART_2 = $name2;
-    };
-    ( $name:ty, $name2:ty $(, $($_:ty),+)? ) => {
-        compile_error!(
-            "Larger numbers of host facing UARTs can be supported by expanding the `_define_host_facing_uarts` macro of ariel-os-hal to more cases."
-        );
+    // Assign the next free alias name to this host-facing UART.
+    ( [$alias:ident $($aliases:ident)*] true $name:ident $($rest:tt)* ) => {
+        $crate::define_alias!{ $name = $alias }
+        $crate::_define_host_facing_uarts!{ [$($aliases)*] $($rest)* }
     };
 }
 
