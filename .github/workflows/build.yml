@@ -224,7 +224,7 @@ jobs:
         if: github.event_name != 'schedule' && steps.should-skip.outputs.result != 'true'
         run: |
           allow_context() {
-            hal_contexts='context::esp,context::host,context::native,context::nrf,context::rp,context::stm32'
+            hal_contexts='context::esp,context::host,context::native,context::nrf,context::ra,context::rp,context::stm32'
 
             echo "$hal_contexts" | tr ',' '\n' | grep -v "^context::${1}$" | paste -sd ','
           }

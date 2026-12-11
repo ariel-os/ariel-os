@@ -338,6 +338,24 @@ chips:
       ethernet_over_usb: not_available
       ethernet: not_available
 
+  ra8p1:
+    name: RA8P1
+    manufacturer: Renesas
+    support:
+      gpio: supported
+      debug_channel: supported
+      hwrng: supported
+      i2c_controller: not_currently_supported
+      spi_main: not_currently_supported
+      uart: not_currently_supported
+      logging: supported
+      storage: not_currently_supported
+      wifi: not_available
+      ble: not_available
+      user_usb: not_currently_supported
+      ethernet_over_usb: not_currently_supported
+      ethernet: not_currently_supported
+
   rp2040:
     name: RP2040
     manufacturer: Raspberry Pi
@@ -1643,6 +1661,14 @@ builders:
       Applications currently link into and run from the 64 KiB internal Flash at `0x08000000` (using 456 KiB of contiguous AXI SRAM at `0x24000000`), which overwrites any bootloader stored in internal Flash.
       External HyperFlash and HyperRAM are not yet configured.
 
+  rt-thread-titan-board:
+    chip: ra8p1
+    tier: "3"
+    support:
+    notes: |-
+      Based on `ra-metapac` in Secure mode, linking into the 1 MiB internal MRAM at `0x02000000` and 1488 KiB SRAM at `0x22000000`.
+      Hardware RNG seeding mixes `INFO.uidr` with clock-jitter entropy across `MOCO` (`GPT32_0`) and `LOCO` (`AGT0`) rather than the RSIP-E50D peripheral.
+
   decawave-dwm1001-dev:
     chip: nrf52832
     tier: "3"
@@ -2027,6 +2053,11 @@ boards:
     url: https://web.archive.org/web/20261031114745/https://github.com/RT-Thread-Studio/sdk-bsp-stm32h7r-realthread-artpi2
     builders:
       - rt-thread-art-pi2
+
+  - name: RT-Thread Titan Board
+    url: https://web.archive.org/web/20261129023930/https://github.com/RT-Thread-Studio/sdk-bsp-ra8p1-titan-board
+    builders:
+      - rt-thread-titan-board
 
   - name: Decawave DWM1001-DEV
     url: https://web.archive.org/web/20260620211515/https://www.qorvo.com/products/p/DWM1001-DEV
