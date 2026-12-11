@@ -221,6 +221,7 @@ dependencies = [
  "ariel-os-identity",
  "ariel-os-log",
  "ariel-os-macros",
+ "ariel-os-nvm-driver",
  "ariel-os-random",
  "ariel-os-rt",
  "ariel-os-storage",
@@ -428,6 +429,14 @@ name = "ariel-os-nrf-time"
 version = "0.6.0"
 dependencies = [
  "embassy-nrf",
+]
+
+[[package]]
+name = "ariel-os-nvm-driver"
+version = "0.6.0"
+dependencies = [
+ "ariel-os-hal",
+ "embassy-sync 0.8.0",
 ]
 
 [[package]]
@@ -668,8 +677,8 @@ dependencies = [
 name = "ariel-os-storage"
 version = "0.6.0"
 dependencies = [
- "ariel-os-hal",
  "ariel-os-log",
+ "ariel-os-nvm-driver",
  "arrayvec",
  "embassy-sync 0.8.0",
  "embassy-time",

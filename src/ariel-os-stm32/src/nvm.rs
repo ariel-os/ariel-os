@@ -9,13 +9,12 @@ embassy_stm32::bind_interrupts!(struct Irqs {
 });
 
 #[cfg(capability = "async-flash-driver")]
-pub type Flash = flash::Flash<'static>;
+pub type Nvm = flash::Flash<'static>;
 #[cfg(not(capability = "async-flash-driver"))]
-pub type Flash =
-    embassy_embedded_hal::adapter::BlockingAsync<flash::Flash<'static, flash::Blocking>>;
-pub type FlashError = flash::Error;
+pub type Nvm = embassy_embedded_hal::adapter::BlockingAsync<flash::Flash<'static, flash::Blocking>>;
+pub type NvmError = flash::Error;
 
-pub fn init(peripherals: &mut crate::OptionalPeripherals) -> Flash {
+pub fn init(peripherals: &mut crate::OptionalPeripherals) -> Nvm {
     #[cfg(capability = "async-flash-driver")]
     let flash = flash::Flash::new(peripherals.FLASH.take().unwrap(), Irqs);
     #[cfg(not(capability = "async-flash-driver"))]

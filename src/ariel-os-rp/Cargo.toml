@@ -83,8 +83,8 @@ time = ["embassy-rp/time-driver"]
 ## Enables UART support.
 uart = ["dep:embedded-io-async", "ariel-os-embassy-common/uart"]
 
-## Enables storage support.
-storage = []
+## Enables NVM support.
+nvm-driver = []
 
 ## Enables USB support.
 usb = []

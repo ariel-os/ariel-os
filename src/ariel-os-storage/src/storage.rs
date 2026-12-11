@@ -3,6 +3,7 @@
 use core::ops::Range;
 
 use arrayvec::ArrayString;
+use embassy_sync::{blocking_mutex::raw::RawMutex, mutex::MutexGuard};
 use embedded_storage_async::nor_flash::{ErrorType, MultiwriteNorFlash, NorFlash};
 use sequential_storage::{
     cache::NoCache,
@@ -22,14 +23,15 @@ pub const DATA_BUFFER_SIZE: usize = 128usize;
 ///
 /// You should probably look into using the global instance accessible via
 /// `ariel_os_storage::storage::{get,insert,remove}`.
-pub struct Storage<F> {
-    flash: F,
+pub struct Storage<'a, M: RawMutex, F> {
+    flash: MutexGuard<'a, M, F>,
     storage_range: Range<u32>,
 }
 
-impl<F: NorFlash> Storage<F> {
+impl<'a, M: RawMutex, F: NorFlash> Storage<'a, M, F> {
     /// Creates a new [`Storage`] instance.
-    pub const fn new(flash: F, storage_range: Range<u32>) -> Storage<F> {
+    #[must_use]
+    pub const fn new(flash: MutexGuard<'a, M, F>, storage_range: Range<u32>) -> Storage<'a, M, F> {
         Self {
             flash,
             storage_range,
@@ -49,7 +51,7 @@ impl<F: NorFlash> Storage<F> {
         let mut data_buffer = [0; DATA_BUFFER_SIZE];
 
         fetch_item::<_, V, _>(
-            &mut self.flash,
+            &mut *self.flash,
             self.storage_range.clone(),
             &mut NoCache::new(),
             &mut data_buffer,
@@ -71,7 +73,7 @@ impl<F: NorFlash> Storage<F> {
         let key = ArrayString::<MAX_KEY_LEN>::from(key).unwrap();
         let mut data_buffer = [0; DATA_BUFFER_SIZE];
         store_item(
-            &mut self.flash,
+            &mut *self.flash,
             self.storage_range.clone(),
             &mut NoCache::new(),
             &mut data_buffer,
@@ -113,7 +115,7 @@ impl<F: NorFlash> Storage<F> {
         let mut data_buffer = [0; DATA_BUFFER_SIZE];
 
         let postcard_value = fetch_item::<_, PostcardValue<V>, _>(
-            &mut self.flash,
+            &mut *self.flash,
             self.storage_range.clone(),
             &mut NoCache::new(),
             &mut data_buffer,
@@ -127,11 +129,11 @@ impl<F: NorFlash> Storage<F> {
     pub async fn erase_all(
         &mut self,
     ) -> Result<(), sequential_storage::Error<<F as ErrorType>::Error>> {
-        erase_all(&mut self.flash, self.storage_range.clone()).await
+        erase_all(&mut *self.flash, self.storage_range.clone()).await
     }
 }
 
-impl<F: MultiwriteNorFlash> Storage<F> {
+impl<M: RawMutex, F: MultiwriteNorFlash> Storage<'_, M, F> {
     /// Deletes an item from flash.
     ///
     /// Additional calls to [`Storage::get()`] with the same key will return `None` until
@@ -154,7 +156,7 @@ impl<F: MultiwriteNorFlash> Storage<F> {
         let key = ArrayString::<MAX_KEY_LEN>::from(key).unwrap();
         let mut data_buffer = [0; DATA_BUFFER_SIZE];
         remove_item(
-            &mut self.flash,
+            &mut *self.flash,
             self.storage_range.clone(),
             &mut NoCache::new(),
             &mut data_buffer,
