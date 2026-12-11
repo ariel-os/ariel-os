@@ -7,7 +7,9 @@ use ariel_os::{
     log::*,
 };
 
-use ariel_os_suit::SuitProcessor;
+use ariel_os_suit::{ComponentPolicy, SuitProcessor};
+
+use uuid::Uuid;
 
 use cose_nostd::{
     iana::{Algorithm, EllipticCurve, KeyOperation, KeyType, key_labels},
@@ -18,6 +20,14 @@ use cose_nostd::{
 use ariel_os_boards::pins;
 
 static SUIT_MANIFEST: &[u8] = include_bytes!("../manifest-ariel.cbor");
+
+pub fn vendor_id() -> Uuid {
+    Uuid::new_v5(&Uuid::NAMESPACE_DNS, b"ariel-os")
+}
+
+pub fn class_id() -> Uuid {
+    Uuid::new_v5(&vendor_id(), b"suit-device-example")
+}
 
 #[ariel_os::task(autostart, peripherals)]
 async fn main(peripherals: pins::ButtonPeripherals) {
@@ -32,7 +42,17 @@ async fn main(peripherals: pins::ButtonPeripherals) {
 
     let updater = lock_updater().await;
 
-    let suit_processor = SuitProcessor::<_, 512, _>::new(&SUIT_MANIFEST, updater);
+    let vendor_ids = [(&vendor_id(), ComponentPolicy::All)];
+    let class_ids = [(&class_id(), ComponentPolicy::All)];
+
+    let suit_processor = SuitProcessor::<_, 512, _>::new(
+        &SUIT_MANIFEST,
+        updater,
+        None,
+        &vendor_ids,
+        &class_ids,
+        None,
+    );
 
     let updater = match suit_processor.authenticate(verify_cose_signature) {
         Ok(suit_processor) => match suit_processor.process_full_manifest().await {

@@ -22,6 +22,8 @@ dress-up = { git = "https://github.com/ariel-os/dress-up/", rev = "d035423848372
   "async",
 ], default-features = false }
 
+uuid = { version = "1.29", default-features = false, features = ["v5"] }
+
 [features]
 coap = ["ariel-os-suit/coap"]
 http = ["ariel-os-suit/http"]
