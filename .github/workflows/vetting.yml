@@ -24,7 +24,7 @@ jobs:
       - name: Install cargo-vet
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2
         with:
-          tool: cargo-vet@0.10.2
+          tool: cargo-vet@0.10.5
 
       - name: Invoke cargo-vet
         run: cargo vet --locked
