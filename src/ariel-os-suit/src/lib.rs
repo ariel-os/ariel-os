@@ -3,7 +3,7 @@
 #[featurecomb::comb]
 mod _featurecomb {}
 
-use uuid::Uuid;
+pub use uuid::Uuid;
 
 use dress_up::component::Component;
 use dress_up::consts::SuitCommand;
@@ -12,6 +12,16 @@ use dress_up::{AsyncOperatingHooks, AuthState, Authenticated, New, SuitManifest}
 use ariel_os_device_update::DeviceUpdater;
 
 use ariel_os_embassy::api::net;
+
+/// A policy used to describe the applicability of provided vendor/device/class ids.
+pub enum ComponentPolicy<'a> {
+    /// Applies to all components.
+    All,
+    /// Applies to the components at the specific index.
+    Index(u32),
+    /// Applies to all of the components at the specified indices.
+    Set(&'a [u32]),
+}
 
 // const MAX_ID_LENGTH: usize = 16;
 
@@ -29,15 +39,41 @@ pub struct SuitProcessor<'a, STATE: AuthState, const CHUNK_SIZE: usize, U> {
 
     /// Size of the component described by the manifest.
     component_size: core::cell::RefCell<usize>,
+
+    /// Components that the SUIT processor is expected to encounter.
+    /// Can be empty if all of the various IDs have [`ComponentPolicy::All`].
+    /// In practice we only support up to one component in the manifest.
+    /// IDs are checked against the components but the read and writes aren't.
+    components: &'a [&'a [u8]],
+
+    /// Vendors IDs alongside their [`ComponentPolicy`].
+    vendor_ids: &'a [(&'a Uuid, ComponentPolicy<'a>)],
+
+    /// Class IDs alongside their [`ComponentPolicy`].
+    class_ids: &'a [(&'a Uuid, ComponentPolicy<'a>)],
+
+    /// Device IDs alongside their [`ComponentPolicy`].
+    device_ids: &'a [(&'a Uuid, ComponentPolicy<'a>)],
 }
 
 impl<'a, const CHUNK_SIZE: usize, U> SuitProcessor<'a, New, CHUNK_SIZE, U> {
     /// Create a new Suit Manifest processor from a cbor-encoded SUIT manifest.
-    pub fn new(cbor: &'a impl AsRef<[u8]>, updater: U) -> Self {
+    pub fn new(
+        cbor: &'a impl AsRef<[u8]>,
+        updater: U,
+        components: Option<&'a [&'a [u8]]>,
+        vendor_ids: &'a [(&'a Uuid, ComponentPolicy<'a>)],
+        class_ids: &'a [(&'a Uuid, ComponentPolicy<'a>)],
+        device_ids: Option<&'a [(&'a Uuid, ComponentPolicy<'a>)]>,
+    ) -> Self {
         Self {
             manifest: SuitManifest::from_bytes(cbor),
             updater: core::cell::RefCell::new(updater),
             component_size: core::cell::RefCell::new(0),
+            components: components.unwrap_or_default(),
+            vendor_ids,
+            class_ids,
+            device_ids: device_ids.unwrap_or_default(),
         }
     }
 
@@ -61,11 +97,17 @@ impl<'a, const CHUNK_SIZE: usize, U> SuitProcessor<'a, New, CHUNK_SIZE, U> {
             })?,
             updater: self.updater,
             component_size: self.component_size,
+            components: self.components,
+            vendor_ids: self.vendor_ids,
+            class_ids: self.class_ids,
+            device_ids: self.device_ids,
         })
     }
 }
 
-impl<const CHUNK_SIZE: usize, T: DeviceUpdater, U: core::ops::DerefMut<Target = T>> SuitProcessor<'_, Authenticated, CHUNK_SIZE, U> {
+impl<const CHUNK_SIZE: usize, T: DeviceUpdater, U: core::ops::DerefMut<Target = T>>
+    SuitProcessor<'_, Authenticated, CHUNK_SIZE, U>
+{
     /// Process the manifest, including the fetching and writing into a storage backend.
     ///
     /// # Errors
@@ -98,29 +140,123 @@ impl<const CHUNK_SIZE: usize, T: DeviceUpdater, U: core::ops::DerefMut<Target = 
     }
 }
 
-impl<const CHUNK_SIZE: usize, T: DeviceUpdater, U: core::ops::DerefMut<Target = T>> AsyncOperatingHooks
-    for SuitProcessor<'_, Authenticated, CHUNK_SIZE, U>
+impl<const CHUNK_SIZE: usize, T: DeviceUpdater, U: core::ops::DerefMut<Target = T>>
+    AsyncOperatingHooks for SuitProcessor<'_, Authenticated, CHUNK_SIZE, U>
 {
     type ReadWriteBufferSize = generic_array::typenum::U64;
 
     #[allow(clippy::unused_async_trait_impl)]
     async fn match_vendor_id(
         &self,
-        _uuid: Uuid,
-        _component: &dress_up::component::Component<'_>,
+        uuid: Uuid,
+        component: &dress_up::component::Component<'_>,
     ) -> Result<bool, dress_up::error::Error> {
-        Ok(true)
-        // todo!()
+        // Try to see if a vendor ID matches `uuid`
+        if let Some(vendor_id) = self.vendor_ids.iter().find(|id| *id.0 == uuid) {
+            // Then check the policy
+            match vendor_id.1 {
+                ComponentPolicy::All => Ok(true),
+                // verify there is a component at index i and then that it matches.
+                ComponentPolicy::Index(i) => {
+                    let valid_comp = self
+                        .components
+                        .get(usize::try_from(i).unwrap())
+                        .ok_or(dress_up::error::Error::InvalidSourceComponent { identifier: i })?;
+                    Ok(Component::from_bytes(valid_comp) == *component)
+                }
+                // Same as above, iterating over the indices.
+                ComponentPolicy::Set(indices) => {
+                    for idx in indices {
+                        let valid_comp =
+                            self.components.get(usize::try_from(*idx).unwrap()).ok_or(
+                                dress_up::error::Error::InvalidSourceComponent { identifier: *idx },
+                            )?;
+                        if Component::from_bytes(valid_comp) == *component {
+                            return Ok(true);
+                        }
+                    }
+                    Ok(false)
+                }
+            }
+        } else {
+            Ok(false)
+        }
+    }
+
+    #[allow(clippy::unused_async_trait_impl)]
+    async fn match_device_id(
+        &self,
+        uuid: Uuid,
+        component: &dress_up::component::Component<'_>,
+    ) -> Result<bool, dress_up::error::Error> {
+        // Try to see if a vendor ID matches `uuid`
+        if let Some(vendor_id) = self.device_ids.iter().find(|id| *id.0 == uuid) {
+            // Then check the policy
+            match vendor_id.1 {
+                ComponentPolicy::All => Ok(true),
+                // verify there is a component at index i and then that it matches.
+                ComponentPolicy::Index(i) => {
+                    let valid_comp = self
+                        .components
+                        .get(usize::try_from(i).unwrap())
+                        .ok_or(dress_up::error::Error::InvalidSourceComponent { identifier: i })?;
+                    Ok(Component::from_bytes(valid_comp) == *component)
+                }
+                // Same as above, iterating over the indices.
+                ComponentPolicy::Set(indices) => {
+                    for idx in indices {
+                        let valid_comp =
+                            self.components.get(usize::try_from(*idx).unwrap()).ok_or(
+                                dress_up::error::Error::InvalidSourceComponent { identifier: *idx },
+                            )?;
+                        if Component::from_bytes(valid_comp) == *component {
+                            return Ok(true);
+                        }
+                    }
+                    Ok(false)
+                }
+            }
+        } else {
+            Ok(false)
+        }
     }
 
     #[allow(clippy::unused_async_trait_impl)]
     async fn match_class_id(
         &self,
-        _uuid: Uuid,
-        _component: &dress_up::component::Component<'_>,
+        uuid: Uuid,
+        component: &dress_up::component::Component<'_>,
     ) -> Result<bool, dress_up::error::Error> {
-        Ok(true)
-        // todo!()
+        // Try to see if a vendor ID matches `uuid`
+        if let Some(vendor_id) = self.class_ids.iter().find(|id| *id.0 == uuid) {
+            // Then check the policy
+            match vendor_id.1 {
+                ComponentPolicy::All => Ok(true),
+                // verify there is a component at index i and then that it matches.
+                ComponentPolicy::Index(i) => {
+                    let valid_comp = self
+                        .components
+                        .get(usize::try_from(i).unwrap())
+                        .ok_or(dress_up::error::Error::InvalidSourceComponent { identifier: i })?;
+                    Ok(Component::from_bytes(valid_comp) == *component)
+                }
+                // Same as above, iterating over the indices.
+                ComponentPolicy::Set(indices) => {
+                    for idx in indices {
+                        let valid_comp =
+                            self.components.get(usize::try_from(*idx).unwrap()).ok_or(
+                                dress_up::error::Error::InvalidSourceComponent { identifier: *idx },
+                            )?;
+                        if Component::from_bytes(valid_comp) == *component {
+                            return Ok(true);
+                        }
+                    }
+                    Ok(false)
+                }
+            }
+        } else {
+            Ok(false)
+        }
     }
 
     #[allow(clippy::await_holding_refcell_ref)]
@@ -135,6 +271,7 @@ impl<const CHUNK_SIZE: usize, T: DeviceUpdater, U: core::ops::DerefMut<Target = 
             .borrow_mut()
             .read_firmware(u32::try_from(offset).unwrap(), bytes)
             .await
+            // `component_read` is only called as part of the image match process
             .map_err(|_e| dress_up::error::Error::ConditionMatchFail {
                 command: SuitCommand::ImageMatch,
                 position: 0,
@@ -168,6 +305,7 @@ impl<const CHUNK_SIZE: usize, T: DeviceUpdater, U: core::ops::DerefMut<Target = 
         &self,
         _component: &dress_up::component::Component<'_>,
     ) -> Result<usize, dress_up::error::Error> {
+        // FIXME: read from the updater.
         Ok(usize::MAX)
     }
 
@@ -183,14 +321,22 @@ impl<const CHUNK_SIZE: usize, T: DeviceUpdater, U: core::ops::DerefMut<Target = 
     #[allow(clippy::await_holding_refcell_ref)]
     async fn fetch(
         &self,
-        _component: &Component<'_>,
+        component: &Component<'_>,
         slot: Option<u64>,
         uri: &str,
     ) -> Result<(), dress_up::error::Error> {
-        ariel_os_log::trace!("Fetching component in slot {:?} at uri {}", slot, uri);
+        ariel_os_log::trace!(
+            "Fetching component {:?} to be put in slot {:?} at uri {}",
+            component,
+            slot,
+            uri
+        );
 
-        // FIXME: find a new way to
-        let maximum_capacity = u32::MAX;
+        let maximum_capacity = self
+            .component_capacity(component)
+            .await?
+            .try_into()
+            .unwrap_or(u32::MAX);
 
         let stack = net::network_stack().await.unwrap();
 
