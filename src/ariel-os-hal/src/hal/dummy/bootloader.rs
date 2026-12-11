@@ -1,5 +1,6 @@
 #![allow(missing_docs)]
 
+use ariel_os_device_update::{DeviceUpdater, DeviceUpdaterBuilder};
 use ariel_os_embassy_common::bootloader::{BootLoaderBackend, BootLoaderStorage, FlashConfig};
 use embedded_storage::nor_flash::{self, NorFlash, ReadNorFlash};
 
@@ -58,6 +59,50 @@ impl nor_flash::ErrorType for DummyFlash {
 pub struct FlashError;
 impl nor_flash::NorFlashError for FlashError {
     fn kind(&self) -> nor_flash::NorFlashErrorKind {
+        unimplemented!()
+    }
+}
+
+/// Get access to the updater.
+///
+/// This function will wait until the lock on it is released.
+pub async fn lock_updater<'a>() -> MutexGuard<'a, CriticalSectionRawMutex, HalDeviceUpdater<'static>>
+{
+    unimplemented!()
+}
+
+#[derive(Debug)]
+pub struct HalDeviceUpdaterError;
+pub struct HalDeviceUpdater<'a>;
+
+impl<'a> DeviceUpdater for HalDeviceUpdater<'a> {
+    const CHUNK_SIZE: usize = 4096;
+    type InnerError = HalDeviceUpdaterError;
+    async fn mark_booted(
+        &mut self,
+    ) -> Result<(), ariel_os_device_update::DeviceUpdaterError<Self::InnerError>> {
+        unimplemented!()
+    }
+    async fn mark_ready_to_update(
+        &mut self,
+    ) -> Result<(), ariel_os_device_update::DeviceUpdaterError<Self::InnerError>> {
+        unimplemented!()
+    }
+    async fn read_firmware(
+        &mut self,
+        offset: u32,
+        buffer: &mut [u8],
+    ) -> Result<(), ariel_os_device_update::DeviceUpdaterError<Self::InnerError>> {
+        unimplemented!()
+    }
+    async fn write_firmware(
+        &mut self,
+        offset: u32,
+        data: &[u8],
+    ) -> Result<(), ariel_os_device_update::DeviceUpdaterError<Self::InnerError>> {
+        unimplemented!()
+    }
+    async fn partition_capacity(&mut self) -> usize {
         unimplemented!()
     }
 }
