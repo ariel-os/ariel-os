@@ -63,13 +63,16 @@ fn generate_partition_table(inputs: &Inputs) -> String {
     // [2] uses this total number on all esp chips.
     const ESP_NVM_RESERVED_BYTES: u64 = 0x9000;
 
+    let nvm_page_size: u32 = inputs.nvm.page_size.try_into().unwrap();
+    let nvm_total_size: u32 = inputs.nvm.total_size.try_into().unwrap();
+    let nvm_start_address: u32 = inputs.nvm.start_address.try_into().unwrap();
+    let nvm_end = nvm_start_address + nvm_total_size;
+
     let mut nvm = inputs.nvm;
 
     // apply esp-idf default bootloader & partition table gap
     nvm.start_address += ESP_NVM_RESERVED_BYTES;
     nvm.total_size -= ESP_NVM_RESERVED_BYTES;
-
-    let mut space_left: u32 = nvm.total_size.try_into().unwrap();
 
     let mut partitions = Vec::new();
 
@@ -82,27 +85,23 @@ fn generate_partition_table(inputs: &Inputs) -> String {
         partition_length,
         Flags::empty(),
     ));
-    space_left -= partition_length;
 
-    let partition_length = 0x1000;
-    partitions.push(Partition::new(
-        "phy_init",
-        Type::Data,
-        SubType::Data(DataType::Phy),
-        0xf000,
-        0x1000,
-        Flags::empty(),
-    ));
-    space_left -= partition_length;
+    // [1] indicates that phy_init partition is optional, from a search in its codebase, esp-hal
+    // does not read from this partition, serving phy_init data to the modem happens with [`set_phy_calibration_data`](https://github.com/esp-rs/esp-hal/blob/347003de8a48320bb7724f53045be3afa9204411/esp-radio/src/lib.rs#L393).
+    // Add it back after the "nvs" partition if it's needed.
 
-    let partition_length = space_left;
+    // The alignment needs to be 0x10000, see [1].
+    // We believe this is due to NVS MMU limitations.
+    let partition_offset = 0x10000;
+    let partition_length = nvm_end.strict_sub(partition_offset);
+
+    assert!(partition_length.is_multiple_of(nvm_page_size));
+
     partitions.push(Partition::new(
         "factory",
         Type::App,
         SubType::App(AppType::Factory),
-        // The alignment needs to be 0x10000, see [1].
-        // We believe this is due to NVS MMU limitations.
-        0x10000,
+        partition_offset,
         partition_length,
         Flags::empty(),
     ));
@@ -136,7 +135,6 @@ mod tests {
         # ESP-IDF Partition Table
         # Name,Type,SubType,Offset,Size,Flags
         nvs,data,nvs,0x9000,0x6000,
-        phy_init,data,phy,0xf000,0x1000,
         factory,app,factory,0x10000,0x3f0000,
         ");
     }
