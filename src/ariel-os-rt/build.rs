@@ -86,7 +86,13 @@ fn main() {
 
     #[cfg(feature = "esp-partition")]
     {
+        let layout_kind = cfg_select! {
+            feature = "esp-device-update" => ariel_os_nvm_layout::partition_table::esp::LayoutKind::DualOta,
+            _ => ariel_os_nvm_layout::partition_table::esp::LayoutKind::Single,
+        };
+
         let inputs = ariel_os_nvm_layout::partition_table::esp::Inputs {
+            layout_kind,
             nvm: ariel_os_nvm_layout::Nvm::from_env(),
         };
         ariel_os_nvm_layout::partition_table::esp::gen_esp_partition_table(&inputs);
