@@ -108,6 +108,8 @@ contexts:
       # this prefixes `--protocol=` to `PROBE_RS_PROTOCOL`
       PROBE_RS_PROTOCOL:
         start: --protocol=
+      PROBE_RS_ARGS:
+        joiner: " "
 
       # Executor / ISR stacksize and heapsize helpers
       executor_stacksize_required:
@@ -469,6 +471,8 @@ contexts:
     env:
       esp_wifi_heapsize_required: $(72*1024)
       ESP_PARTITION_FILE: ${relroot}/${build-dir}/bin/${builder}/cargo/${RUSTC_TARGET}/${PROFILE_DIR}/${app}-partitions.csv
+      PROBE_RS_ARGS:
+        - --idf-partition-table ${ESP_PARTITION_FILE}
       RUSTFLAGS:
         # linkall first
         - -Clink-arg=-Tlinkall.x
@@ -1529,7 +1533,7 @@ modules:
 
     env:
       global:
-        CARGO_RUNNER: "'probe-rs run ${PROBE_RS_PROTOCOL} --chip ${PROBE_RS_CHIP} --preverify'"
+        CARGO_RUNNER: "'probe-rs run ${PROBE_RS_PROTOCOL} --chip ${PROBE_RS_CHIP} ${PROBE_RS_ARGS} --preverify'"
 
     tasks:
       flash-erase-all:
@@ -1541,7 +1545,7 @@ modules:
       flash:
         help: Flashes the target using probe-rs
         cmd:
-          - probe-rs download --chip ${PROBE_RS_CHIP} ${out} $@
+          - probe-rs download --chip ${PROBE_RS_CHIP} ${PROBE_RS_ARGS} ${out} $@
           - probe-rs reset --chip ${PROBE_RS_CHIP}
 
       attach:
