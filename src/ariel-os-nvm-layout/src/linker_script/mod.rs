@@ -515,7 +515,8 @@ mod tests {
             nvm,
             ram,
             extra_sections: Ok(String::from("SRAM4:0x20040000:4096,SRAM5:0x20041000:4096")),
-            section_reserve_bytes: Ok(String::from("FLASH:BOOT2:256")),
+            // No `boot2` inside the application when used as payload.
+            section_reserve_bytes: Err(std::env::VarError::NotPresent),
             ld_includes: Err(std::env::VarError::NotPresent),
             layout_kind: LayoutKind::ApplicationPartition {
                 bootloader_section_size_pages: Some(4),
@@ -523,16 +524,13 @@ mod tests {
         };
         let outputs = generate_memoryx(&inputs);
 
-        // TODO: `BOOT2` must always come first in the NVM.
         assert_snapshot!(outputs.memoryx, @"
         _BOOTLOADER_start = 0x10000000;
         _BOOTLOADER_length = 0x4000;
         _BOOTLOADER_STATE_start = 0x10004000;
         _BOOTLOADER_STATE_length = 0x1000;
-        _BOOT2_start = 0x10005000;
-        _BOOT2_length = 0x100;
-        _FLASH_start = 0x10005100;
-        _FLASH_length = 0xFCF00;
+        _FLASH_start = 0x10005000;
+        _FLASH_length = 0xFD000;
         _DFU_start = 0x10102000;
         _DFU_length = 0xFE000;
         _RAM_start = 0x20000000;
@@ -546,8 +544,7 @@ mod tests {
         {
             BOOTLOADER : ORIGIN = 0x10000000, LENGTH = 0x4000
             BOOTLOADER_STATE : ORIGIN = 0x10004000, LENGTH = 0x1000
-            BOOT2 : ORIGIN = 0x10005000, LENGTH = 0x100
-            FLASH : ORIGIN = 0x10005100, LENGTH = 0xFCF00
+            FLASH : ORIGIN = 0x10005000, LENGTH = 0xFD000
             DFU : ORIGIN = 0x10102000, LENGTH = 0xFE000
             RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x40000
             SRAM4 : ORIGIN = 0x20040000, LENGTH = 0x1000
@@ -557,8 +554,7 @@ mod tests {
         assert_snapshot!(outputs.linker_sections, @"
         pub const BOOTLOADER: core::ops::Range<u32> = 268435456..268451840;
         pub const BOOTLOADER_STATE: core::ops::Range<u32> = 268451840..268455936;
-        pub const BOOT2: core::ops::Range<u32> = 268455936..268456192;
-        pub const ACTIVE: core::ops::Range<u32> = 268456192..269492224;
+        pub const ACTIVE: core::ops::Range<u32> = 268455936..269492224;
         pub const DFU: core::ops::Range<u32> = 269492224..270532608;
         pub const RAM: core::ops::Range<u32> = 536870912..537133056;
         pub const SRAM4: core::ops::Range<u32> = 537133056..537137152;
