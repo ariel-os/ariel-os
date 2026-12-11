@@ -5,7 +5,7 @@ apps:
       - has_buttons
 
 modules:
-  - name: with-switches
+  - name: with-sbd-gpio-switches
     selects:
       - has_switches
     env:
