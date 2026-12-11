@@ -1,4 +1,4 @@
-use esp_hal::otg_fs::asynch::Driver;
+use esp_hal::usb::otg::embassy_usb_device::Driver;
 use static_cell::ConstStaticCell;
 
 use crate::peripherals;
@@ -6,7 +6,7 @@ use crate::peripherals;
 pub type UsbDriver = Driver<'static>;
 
 pub struct Peripherals {
-    usb: peripherals::USB0<'static>,
+    usb: peripherals::USB_FS<'static>,
     usbdp: peripherals::GPIO20<'static>,
     usbdm: peripherals::GPIO19<'static>,
 }
@@ -15,16 +15,16 @@ impl Peripherals {
     #[must_use]
     pub fn new(peripherals: &mut crate::OptionalPeripherals) -> Self {
         Self {
-            usb: peripherals.USB0.take().unwrap(),
+            usb: peripherals.USB_FS.take().unwrap(),
             usbdp: peripherals.GPIO20.take().unwrap(),
             usbdm: peripherals.GPIO19.take().unwrap(),
         }
     }
 }
 pub fn driver(peripherals: Peripherals) -> UsbDriver {
-    use esp_hal::otg_fs::{Usb, asynch::Config};
+    use esp_hal::usb::otg::{Usb, embassy_usb_device::Config};
 
-    let usb = Usb::new(peripherals.usb, peripherals.usbdp, peripherals.usbdm);
+    let usb = Usb::new_fs(peripherals.usb, peripherals.usbdp, peripherals.usbdm);
 
     // Buffer size copied from upstream. There's no hint about sizing.
     static EP_OUT_BUFFER: ConstStaticCell<[u8; 1024]> = ConstStaticCell::new([0u8; 1024]);
