@@ -188,6 +188,7 @@ ble-esp = ["ariel-os-hal/ble-esp", "ble"]
 ble-central = ["ariel-os-hal/ble-central", "ble"]
 ble-peripheral = ["ariel-os-hal/ble-peripheral", "ble"]
 ble-config-static-address = []
+ble-config-address-from-device-id = []
 
 nrf91-modem = ["ariel-os-hal/nrf91-modem"]
 

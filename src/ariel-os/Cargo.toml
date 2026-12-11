@@ -195,6 +195,10 @@ ble-central = ["ariel-os-embassy/ble-central", "ble"]
 ble-peripheral = ["ariel-os-embassy/ble-peripheral", "ble"]
 # Selects static BLE address configuration for setting a static address at build.
 ble-config-static-address = ["ariel-os-embassy/ble-config-static-address"]
+# Derives the BLE address from the device's identity: the same on every boot, and different on each device.
+ble-config-address-from-device-id = [
+  "ariel-os-embassy/ble-config-address-from-device-id",
+]
 
 # ## Enables support for the nRF91xx SiP modem.
 nrf91-modem = ["ariel-os-embassy/nrf91-modem"]
