@@ -57,10 +57,11 @@ pub fn gen_esp_partition_table(inputs: &Inputs) {
 
 #[expect(clippy::missing_panics_doc)]
 fn generate_partition_table(inputs: &Inputs) -> String {
-    use esp_idf_part::{AppType, DataType, Flags, Partition, PartitionTable, SubType, Type};
+    use esp_idf_part::{AppType, Flags, Partition, PartitionTable, SubType, Type};
 
     // Includes the bootloader and partition table.
     // [2] uses this total number on all esp chips.
+    #[allow(unused)]
     const ESP_NVM_RESERVED_BYTES: u64 = 0x9000;
 
     let nvm_page_size: u32 = inputs.nvm.page_size.try_into().unwrap();
@@ -68,30 +69,17 @@ fn generate_partition_table(inputs: &Inputs) -> String {
     let nvm_start_address: u32 = inputs.nvm.start_address.try_into().unwrap();
     let nvm_end = nvm_start_address + nvm_total_size;
 
-    let mut nvm = inputs.nvm;
-
-    // apply esp-idf default bootloader & partition table gap
-    nvm.start_address += ESP_NVM_RESERVED_BYTES;
-    nvm.total_size -= ESP_NVM_RESERVED_BYTES;
-
     let mut partitions = Vec::new();
 
-    let partition_length = 0x6000;
-    partitions.push(Partition::new(
-        "nvs",
-        Type::Data,
-        SubType::Data(DataType::Nvs),
-        u32::try_from(nvm.start_address).unwrap(),
-        partition_length,
-        Flags::empty(),
-    ));
+    // This is where the "nvs" partition would go if it is needed.
+    // Currently it is not used by esp-hal and it's usage is disabled in [esp-radio](https://github.com/esp-rs/esp-hal/blob/347003de8a48320bb7724f53045be3afa9204411/esp-radio/src/wifi/mod.rs#L2242).
 
     // [1] indicates that phy_init partition is optional, from a search in its codebase, esp-hal
     // does not read from this partition, serving phy_init data to the modem happens with [`set_phy_calibration_data`](https://github.com/esp-rs/esp-hal/blob/347003de8a48320bb7724f53045be3afa9204411/esp-radio/src/lib.rs#L393).
     // Add it back after the "nvs" partition if it's needed.
 
     // The alignment needs to be 0x10000, see [1].
-    // We believe this is due to NVS MMU limitations.
+    // We believe this is due to MMU limitations.
     let partition_offset = 0x10000;
     let partition_length = nvm_end.strict_sub(partition_offset);
 
@@ -134,7 +122,6 @@ mod tests {
         assert_snapshot!(partition_table, @"
         # ESP-IDF Partition Table
         # Name,Type,SubType,Offset,Size,Flags
-        nvs,data,nvs,0x9000,0x6000,
         factory,app,factory,0x10000,0x3f0000,
         ");
     }
