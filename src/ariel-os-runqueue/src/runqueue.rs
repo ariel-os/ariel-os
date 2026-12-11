@@ -82,8 +82,9 @@ impl<const N_QUEUES: usize, const N_THREADS: usize> RunQueue<{ N_QUEUES }, { N_T
     pub fn add(&mut self, n: ThreadId, rq: RunqueueId) {
         debug_assert!(usize::from(n) < N_THREADS);
         debug_assert!(usize::from(rq) < N_QUEUES);
-        self.bitcache |= 1 << rq.0;
-        self.queues.push(n.0, rq.0);
+        if self.queues.push(n.0, rq.0) {
+            self.bitcache |= 1 << rq.0;
+        }
     }
 
     /// Returns the head of the runqueue without removing it.
@@ -192,11 +193,13 @@ impl<const N_QUEUES: usize, const N_THREADS: usize> RunQueue<{ N_QUEUES }, { N_T
         start: ThreadId,
         rq: RunqueueId,
     ) -> RunQueueIter<'_, N_QUEUES, N_THREADS> {
+        debug_assert!(usize::from(start) < N_THREADS);
+        debug_assert!(usize::from(rq) < N_QUEUES);
         RunQueueIter {
             prev: start.0,
             rq_head: self.queues.peek_head(rq.0),
             // Clear higher priority runqueues.
-            bitcache: self.bitcache % (1 << (rq.0 + 1)),
+            bitcache: self.bitcache & (usize::MAX >> (USIZE_BITS - 1 - usize::from(rq))),
             queues: &self.queues,
         }
     }
@@ -282,11 +285,14 @@ mod clist {
             self.tail[rq as usize] == Self::sentinel()
         }
 
+        /// Inserts a thread into the runqueue.
+        ///
+        /// Returns `true` if inserted, or `false` if the thread is already queued.
         #[expect(clippy::missing_panics_doc, reason = "internal")]
-        pub fn push(&mut self, n: u8, rq: u8) {
+        pub fn push(&mut self, n: u8, rq: u8) -> bool {
             assert!(n < Self::sentinel());
             if self.next_idxs[n as usize] != Self::sentinel() {
-                return;
+                return false;
             }
 
             if let Some(head) = self.peek_head(rq) {
@@ -302,6 +308,7 @@ mod clist {
                 self.tail[rq as usize] = n;
                 self.next_idxs[n as usize] = n;
             }
+            true
         }
 
         /// Removes a thread from the list.
@@ -409,8 +416,10 @@ mod clist {
         fn test_clist_push_already_in_list() {
             let mut clist: CList<8, 32> = CList::new();
             assert!(clist.is_empty(0));
-            clist.push(0, 0);
-            clist.push(0, 0);
+            assert!(clist.push(0, 0));
+            assert!(!clist.push(0, 0));
+            assert!(!clist.push(0, 1));
+            assert!(clist.is_empty(1));
             assert_eq!(clist.pop_head(0), Some(0));
             assert_eq!(clist.pop_head(0), None);
             assert!(clist.is_empty(0));
