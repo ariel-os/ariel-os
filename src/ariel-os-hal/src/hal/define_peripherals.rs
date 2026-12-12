@@ -342,6 +342,69 @@ macro_rules! define_i2c_alias {
     };
 }
 
+/// Repeatedly calls [`define_spi_bus`] with each item of a comma separated list.
+#[cfg(feature = "spi")]
+#[macro_export]
+macro_rules! define_spi_buses {
+    ( $( { $($args:tt)+ } ),* $(,)? ) => {
+        $(
+            $crate::define_spi_bus!{ $($args)+ }
+        )*
+    }
+}
+
+#[cfg(not(feature = "spi"))]
+#[macro_export]
+macro_rules! define_spi_buses {
+    ( $($_:tt)+ ) => {};
+}
+
+/// Creates a struct of the given `name`, containing all the peripherals needed to set up an SPI bus.
+///
+/// This also aliases the generated struct.
+#[macro_export]
+macro_rules! define_spi_bus {
+    ( name: $name:ident, peripheral: $peripheral:ident, miso: $miso:ident, mosi: $mosi:ident, sck: $sck:ident, aliases: [$($alias:ident,)*] ) => {
+
+        #[allow(nonstandard_style)]
+        pub struct $name {
+            miso: $crate::__peripheral_ty!($miso),
+            mosi: $crate::__peripheral_ty!($mosi),
+            sck: $crate::__peripheral_ty!($sck),
+        }
+
+        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
+            fn take_peripherals(&mut self) -> $name {
+                $name {
+                    miso: self.$miso.take().unwrap(),
+                    mosi: self.$mosi.take().unwrap(),
+                    sck: self.$sck.take().unwrap(),
+                }
+            }
+        }
+
+        impl $name {
+            pub fn build_with_config(self, config: $crate::hal::spi::main::Config) -> $crate::hal::spi::main::Spi {
+                $crate::hal::spi::main::$peripheral::new(self.sck, self.miso, self.mosi, config)
+            }
+        }
+
+        $(
+            $crate::define_spi_alias!{$name = $alias}
+        )*
+
+    };
+}
+
+/// Aliases the sbd default name "Spi{n}" with sbd defined aliases.
+#[macro_export]
+macro_rules! define_spi_alias {
+    ($name:ident = $alias:ident) => {
+        #[allow(nonstandard_style)]
+        pub type $alias = $name;
+    };
+}
+
 /// Repeatedly calls [`define_switch`] with each item of a comma separated list.
 #[macro_export]
 macro_rules! define_switches {
