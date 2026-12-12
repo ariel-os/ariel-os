@@ -100,5 +100,8 @@ doc = [
 ## Enables defmt logging of coapcore
 defmt = ["coapcore/defmt"]
 
+## Enables `log` logging of coapcore
+log = ["coapcore/log"]
+
 [lints]
 workspace = true
