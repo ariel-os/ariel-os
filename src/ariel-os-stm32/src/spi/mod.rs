@@ -44,6 +44,9 @@ pub fn init(peripherals: &mut crate::OptionalPeripherals) {
             take_all_spi_peripherals!(Peripherals, SPI1, SPI2, SPI3);
         }
         context = "stm32f401re" => {
+            take_all_spi_peripherals!(Peripherals, SPI1, SPI2, SPI3, SPI4);
+        }
+        context = "stm32f401rc" => {
             take_all_spi_peripherals!(Peripherals, SPI1, SPI2, SPI3);
         }
         context = "stm32f411re" => {

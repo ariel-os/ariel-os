@@ -149,9 +149,17 @@ ariel_os::hal::define_peripherals!(Peripherals {
 });
 
 // Side SPI of Arduino v3 connector
-#[cfg(any(context = "stm32f401re", context = "stm32f411re"))]
+#[cfg(any(
+    context = "stm32f401re",
+    context = "stm32f411re",
+    context = "stm32f401rc"
+))]
 pub type SensorSpi = spi::main::SPI1;
-#[cfg(any(context = "stm32f401re", context = "stm32f411re"))]
+#[cfg(any(
+    context = "stm32f401re",
+    context = "stm32f411re",
+    context = "stm32f401rc"
+))]
 ariel_os::hal::define_peripherals!(Peripherals {
     spi_sck: PA5,
     spi_miso: PA6,
