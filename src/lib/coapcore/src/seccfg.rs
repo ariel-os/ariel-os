@@ -367,11 +367,7 @@ impl ServerSecurityConfig for ConfigBuilder {
             defmt_or_log::wrappers::Cbor(id_cred_x.as_full_value())
         );
 
-        #[expect(
-            clippy::single_element_loop,
-            reason = "Expected to be extended to actual loop soon"
-        )]
-        for (credential, scope) in &[self.known_edhoc_clients.as_ref()?] {
+        if let Some((credential, scope)) = &self.known_edhoc_clients {
             trace!(
                 "Comparing to {}",
                 defmt_or_log::wrappers::Cbor(credential.bytes.as_slice())
@@ -627,5 +623,60 @@ impl GeneralClaims for ConfigBuilderClaims {
 
     fn is_important(&self) -> bool {
         self.is_important
+    }
+}
+
+#[cfg(test)]
+#[expect(clippy::missing_panics_doc, reason = "test")]
+mod tests {
+    use super::*;
+
+    fn sample_ccs_credential() -> lakers::Credential {
+        // Minimal CBOR CCS containing an EC2 P-256 COSE_Key in a `cnf` claim:
+        // {8: {1: {1: 2, -1: 1, -2: bstr(32), -3: bstr(32)}}}
+        let mut ccs = lakers::BufferCred::new();
+        ccs.extend_from_slice(&[
+            0xa1, 0x08, 0xa1, 0x01, 0xa4, 0x01, 0x02, 0x20, 0x01, 0x21, 0x58, 32,
+        ])
+        .expect("fits in BufferCred");
+        ccs.extend_from_slice(&[0x11; 32])
+            .expect("fits in BufferCred");
+        ccs.extend_from_slice(&[0x22, 0x58, 32])
+            .expect("fits in BufferCred");
+        ccs.extend_from_slice(&[0x22; 32])
+            .expect("fits in BufferCred");
+
+        lakers::Credential::parse_ccs(ccs.as_slice())
+            .expect("valid test CCS")
+            .with_kid([0x32].as_slice().try_into().expect("valid KID"))
+    }
+
+    #[test]
+    fn expand_id_cred_x_unauthenticated_fallback_without_known_clients() {
+        let cred = sample_ccs_credential();
+        let id_cred_by_value = cred.by_value().expect("CCS supports by_value");
+        let id_cred_by_kid = cred.by_kid().expect("CCS has KID");
+
+        let config = ConfigBuilder::new().allow_unauthenticated(crate::scope::AllowAll.into());
+
+        let (expanded, claims) = config
+            .expand_id_cred_x(id_cred_by_value)
+            .expect("unauthenticated client presenting CCS by value should be accepted");
+        assert_eq!(expanded.bytes, cred.bytes);
+        assert!(!claims.is_important());
+        assert!(matches!(claims.scope(), crate::scope::UnionScope::AllowAll));
+
+        // A KID-only reference carries no credential by value, so unauthenticated fallback cannot
+        // expand it.
+        assert!(config.expand_id_cred_x(id_cred_by_kid).is_none());
+    }
+
+    #[test]
+    fn expand_id_cred_x_denies_when_unauthenticated_not_configured() {
+        let cred = sample_ccs_credential();
+        let id_cred_by_value = cred.by_value().expect("CCS supports by_value");
+
+        let config = ConfigBuilder::new();
+        assert!(config.expand_id_cred_x(id_cred_by_value).is_none());
     }
 }
