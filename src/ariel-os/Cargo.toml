@@ -276,6 +276,7 @@ idle-threads = ["ariel-os-threads/idle-threads"]
 # ariel-os-bootloader *application mode* (chosen by laze)
 ariel-os-bootloader-application = [
   "ariel-os-bootloader",
+  "ariel-os-hal/bootloader-application",
   "ariel-os-rt/embassy-boot-application",
 ]
 
@@ -287,6 +288,8 @@ ariel-os-bootloader-loader = [
 
 # ariel-os-bootloader shared by bootloader / updater
 ariel-os-bootloader = ["ariel-os-embassy/bootloader"]
+
+esp-device-update = ["ariel-os-rt/esp-device-update"]
 
 # features needed for `cargo test`
 _test = [
