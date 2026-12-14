@@ -2689,7 +2689,6 @@ builders:
           - rustup ${CARGO_TOOLCHAIN} target add riscv32imc-unknown-none-elf
           - rustup ${CARGO_TOOLCHAIN} target add riscv32imac-unknown-none-elf
           - rustup ${CARGO_TOOLCHAIN} component add rust-src llvm-tools
-          - if command -v espup >/dev/null; then espup update --toolchain-version 1.100.0.0 --targets=esp32,esp32s2,esp32s3; fi
 
       update-book:
         build: false

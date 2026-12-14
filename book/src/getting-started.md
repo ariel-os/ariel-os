@@ -89,8 +89,7 @@ It explains how to compile and run the `hello-word` example to verify your setup
     laze build install-toolchain
     ```
 
-    This invokes rustup to add all easy-to-install targets and components,
-    and invokes espup if it is installed.
+    This invokes rustup to add all easy-to-install targets and components.
 
 ## Running the `hello-world` example
 
