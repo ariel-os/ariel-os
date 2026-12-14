@@ -38,11 +38,10 @@ jobs:
       - name: install Rust toolchain via rustup
         run: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain nightly --profile minimal --component rust-std,rustfmt
 
-      # TODO: unpin the toolchain after the next Ariel OS release.
       - name: install Rust toolchain for ESP devices
         run: |
           cargo install espup --locked
-          espup install --toolchain-version 1.98
+          espup install
 
       - name: Install cargo-generate
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2
@@ -63,6 +62,11 @@ jobs:
 
       - name: use laze to install toolchains
         run: cd ariel-os-hello && laze build install-toolchain
+
+      # TODO: remove this step after the next Ariel OS release.
+      - name: install the 1.98 Xtensa toolchain
+        run: |
+          espup update --toolchain-version 1.98 --targets=esp32,esp32s2,esp32s3
 
       - name: "Show installed versions"
         run: |
