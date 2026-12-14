@@ -668,6 +668,7 @@ dependencies = [
 name = "ariel-os-storage"
 version = "0.6.0"
 dependencies = [
+ "ariel-os-buildutils",
  "ariel-os-hal",
  "ariel-os-log",
  "ariel-os-utils",
