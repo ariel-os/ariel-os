@@ -1,45 +1,39 @@
 use std::{env, path::PathBuf};
 
-const KIBIBYTES: u32 = 1024;
-
 fn main() {
-    // NOTE(hal): values of `flash_page_size` from the datasheets, confirmed by HAL's constants.
     // Important: only homogeneous flash organizations are currently supported.
     // Trying to restrict the storage size to the subset of homogeneous flash would not work as it
     // could be pushed out of it by a large enough binary.
-    let (storage_size_total, flash_page_size) = if is_in_current_contexts(&[
-        "stm32f303cb",
-        "stm32f303re",
-        "stm32g431rb",
-        "stm32u073kc",
-        "stm32u083mc",
-        "stm32l475vg",
-        "nrf5340-net",
-        "stm32wle5jc",
-    ]) {
-        (4 * KIBIBYTES, 2 * KIBIBYTES)
-    } else if is_in_current_contexts(&["nrf52", "nrf5340-app", "nrf91", "rp", "stm32wb55rg"]) {
-        (8 * KIBIBYTES, 4 * KIBIBYTES)
-    } else if is_in_current_contexts(&["stm32u585ai", "stm32wba65ri"]) {
-        (16 * KIBIBYTES, 8 * KIBIBYTES)
-    } else if is_in_current_contexts(&["stm32h755zi", "stm32h753zi"]) {
-        (256 * KIBIBYTES, 128 * KIBIBYTES)
-    } else if !is_in_current_contexts(&["ariel-os"]) {
+    let (storage_size_bytes, flash_page_size) = if !is_in_current_contexts(&["ariel-os"]) {
         // Dummy value for platform-independent tooling.
-        (8 * KIBIBYTES, 4 * KIBIBYTES)
+        (4096, 2048)
+    } else if let Ok(page_size) =
+        ariel_os_buildutils::env_var_and_rerun_if_changed("CHIP_NVM_PAGE_SIZE_BYTES")
+        && !page_size.is_empty()
+    {
+        // The environment variable is only set when there is a single page size, i.e., when the
+        // NVM organization is homogeneous.
+        let page_size = if let Some(hex) = page_size.strip_prefix("0x") {
+            u32::from_str_radix(hex, 16)
+        } else {
+            page_size.parse::<u32>()
+        }
+        .expect("valid page size");
+
+        (2 * page_size, page_size)
     } else {
         panic!("MCU not supported");
     };
 
     // `sequential-storage` needs at least two flash pages.
-    assert!(storage_size_total / flash_page_size >= 2);
+    assert!(storage_size_bytes / flash_page_size >= 2);
 
     // Put the linker script somewhere the linker can find it
     let out = &PathBuf::from(env::var_os("OUT_DIR").unwrap());
 
     let mut storage_template = std::fs::read_to_string("storage.ld.in").unwrap();
     storage_template = storage_template.replace("${ALIGNMENT}", &format!("{flash_page_size}"));
-    storage_template = storage_template.replace("${SIZE}", &format!("{storage_size_total}"));
+    storage_template = storage_template.replace("${SIZE}", &format!("{storage_size_bytes}"));
 
     std::fs::write(out.join("storage.x"), &storage_template).unwrap();
 

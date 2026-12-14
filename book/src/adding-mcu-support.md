@@ -26,7 +26,6 @@ These need to be expanded for adding support for the new MCU.
 At least the following crates may need to be updated:
 
 - The Ariel OS HAL crate for the MCU family.
-- `ariel-os-storage`
 - `ariel-os-embassy`
 
 ### laze Variables for MCU laze Contexts
