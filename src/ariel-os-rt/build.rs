@@ -95,7 +95,16 @@ fn main() {
             layout_kind,
             nvm: ariel_os_nvm_layout::Nvm::from_env(),
         };
-        ariel_os_nvm_layout::partition_table::esp::gen_esp_partition_table(&inputs);
+        let output_path = PathBuf::from(
+            env_var_and_rerun_if_changed("ESP_PARTITION_TABLE_FILE")
+                .expect("destination partition file path"),
+        );
+        ariel_os_nvm_layout::partition_table::esp::write_partition_table(&inputs, &output_path);
+
+        // If the partition table file is deleted without Cargo's build-dir being deleted (which can
+        // happen when using a shared Cargo build-dir), the partition table file needs to be
+        // re-generated.
+        ariel_os_buildutils::rerun_if_changed(&output_path.to_string_lossy());
     }
 
     println!("cargo:rustc-link-search={}", out.display());
