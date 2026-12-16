@@ -119,6 +119,7 @@ pub trait BootLoaderBackend {
     /// Returns [`BootloaderBackendError::InvalidConfig`] when the flash configuration is invalid.
     #[allow(clippy::cast_possible_truncation, clippy::type_complexity)]
     fn config(
+        &self,
         flash_config: &FlashConfig,
     ) -> Result<
         BootLoaderConfig<
@@ -128,7 +129,7 @@ pub trait BootLoaderBackend {
         >,
         BootloaderBackendError,
     > {
-        let storage = Self::storage_config();
+        let storage = self.storage_config();
 
         let active_partition = BlockingPartition::new(
             storage.active_flash_controller,
@@ -167,7 +168,7 @@ pub trait BootLoaderBackend {
     }
 
     /// Return the storage configuration of the platform.
-    fn storage_config<'a>() -> BootLoaderStorage<'a, Self::ACTIVE, Self::DFU, Self::STATE>;
+    fn storage_config(&self) -> BootLoaderStorage<'_, Self::ACTIVE, Self::DFU, Self::STATE>;
 
     /// Enable the watchdog, starting it.
     // Currently not used.

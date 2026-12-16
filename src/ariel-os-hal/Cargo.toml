@@ -176,6 +176,7 @@ defmt = [
 log = ["ariel-os-esp/log"]
 
 bootloader = [
+  "dep:embassy-sync",
   "dep:embedded-storage",
   "ariel-os-embassy-common/bootloader",
   "ariel-os-nrf/bootloader",

@@ -148,7 +148,10 @@ dependencies = [
  "ariel-os",
  "ariel-os-boards",
  "ariel-os-embassy-common",
+ "ariel-os-nvm-driver",
+ "ariel-os-rt",
  "embassy-boot",
+ "embassy-sync 0.8.0",
  "embedded-storage",
 ]
 
