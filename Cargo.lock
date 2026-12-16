@@ -677,9 +677,9 @@ dependencies = [
 name = "ariel-os-storage"
 version = "0.6.0"
 dependencies = [
- "ariel-os-buildutils",
  "ariel-os-log",
  "ariel-os-nvm-driver",
+ "ariel-os-rt",
  "ariel-os-utils",
  "arrayvec",
  "embassy-sync 0.8.0",

@@ -68,6 +68,9 @@ esp-partition = [
   "ariel-os-nvm-layout?/esp-partition",
 ]
 
+## Enables support for persistent storage.
+storage = []
+
 # features needed for `cargo test`
 _test = []
 

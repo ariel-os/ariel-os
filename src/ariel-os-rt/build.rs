@@ -62,14 +62,23 @@ fn main() {
 
     #[cfg(feature = "memory-x")]
     {
+        #[allow(unused_variables, reason = "conditional compilation")]
+        let storage_pages = cfg_select! {
+            feature = "storage" => Some(2),
+            _ => None,
+        };
+
         let layout_kind = cfg_select! {
             feature = "embassy-boot-loader" => ariel_os_nvm_layout::linker_script::LayoutKind::Bootloader {
                 bootloader_section_size_pages: ariel_os_nvm_layout::helpers::u64_from_env_maybe("BOOTLOADER_SECTION_SIZE_PAGES")
             },
             feature = "embassy-boot-application" => ariel_os_nvm_layout::linker_script::LayoutKind::ApplicationPartition {
-                bootloader_section_size_pages: ariel_os_nvm_layout::helpers::u64_from_env_maybe("BOOTLOADER_SECTION_SIZE_PAGES")
+                bootloader_section_size_pages: ariel_os_nvm_layout::helpers::u64_from_env_maybe("BOOTLOADER_SECTION_SIZE_PAGES"),
+                storage_pages,
             },
-            _ => ariel_os_nvm_layout::linker_script::LayoutKind::Direct {},
+            _ => ariel_os_nvm_layout::linker_script::LayoutKind::Direct {
+                storage_pages,
+            },
         };
         let inputs = ariel_os_nvm_layout::linker_script::Inputs {
             nvm: ariel_os_nvm_layout::Nvm::from_env(),
