@@ -9,6 +9,7 @@ license.workspace = true
 [dependencies]
 ariel-os-log = { workspace = true }
 critical-section = { workspace = true }
+defmt = { workspace = true, optional = true }
 embassy-executor = { workspace = true }
 embassy-net = { workspace = true, features = ["udp"] }
 embassy-time = { workspace = true }
@@ -18,8 +19,8 @@ sntpc-time-embassy = { version = "0.6.0" }
 
 [features]
 ipv4 = []
-ipv6 = []
-defmt = ["sntpc-net-embassy/defmt", "sntpc/defmt"]
+ipv6 = ["sntpc-net-embassy/ipv6"]
+defmt = ["dep:defmt", "sntpc-net-embassy/defmt", "sntpc/defmt"]
 log = ["sntpc-net-embassy/log", "sntpc/log"]
 
 [lints]
