@@ -131,6 +131,7 @@ hwrng = [
 
 nvm-driver = [
   "dep:embassy-sync",
+  "dep:embedded-storage",
 
   #"ariel-os-esp/nvm-driver",
   "ariel-os-nrf/nvm-driver",
