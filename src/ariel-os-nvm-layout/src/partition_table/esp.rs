@@ -87,9 +87,27 @@ fn generate_partition_table(inputs: &Inputs) -> String {
     let nvm_start_address: u32 = inputs.nvm.start_address.try_into().unwrap();
     let nvm_end = nvm_start_address + nvm_total_size;
 
-    let current_offset: u32 = nvm_start_address + HIDDEN_PARTITIONS_OFFSET;
+    let mut current_offset: u32 = nvm_start_address + HIDDEN_PARTITIONS_OFFSET;
 
     let mut partitions = Vec::new();
+
+    // Workaround for <https://github.com/esp-rs/espflash/pull/1107>:
+    // `espflash` v4.7.0 and probe-rs v0.32.0 always flash the partition table right before the
+    // first partition, instead of at the location expected by the ESP-IDF bootloader.
+    // Introducing a zero-length partition forces the location of the partition table.
+    // This partition is not needed as soon as another partition is added at the same location.
+    if matches!(inputs.layout_kind, LayoutKind::Single) {
+        let partition_length = 0x0;
+        partitions.push(Partition::new(
+            "dummy",
+            Type::Data,
+            SubType::Data(DataType::Undefined),
+            current_offset,
+            partition_length,
+            Flags::empty(),
+        ));
+        current_offset += partition_length;
+    }
 
     // This is where the "nvs" partition would go if it is needed.
     // Currently it is not used by esp-hal and it's usage is disabled in [esp-radio](https://github.com/esp-rs/esp-hal/blob/347003de8a48320bb7724f53045be3afa9204411/esp-radio/src/wifi/mod.rs#L2242).
@@ -233,6 +251,7 @@ mod tests {
         assert_snapshot!(partition_table, @"
         # ESP-IDF Partition Table
         # Name,Type,SubType,Offset,Size,Flags
+        dummy,data,undefined,0x9000,0x0,
         factory,app,factory,0x10000,0x3f0000,
         ");
     }
