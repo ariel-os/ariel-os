@@ -42,15 +42,17 @@ async fn main() {
 
     storage::insert("counter", value + 1).await.unwrap();
 
-    // By getting the Storage mutex directly, changing e.g., a counter,
+    // By locking the Storage mutex directly, changing e.g., a counter,
     // can be done atomically w.r.t. concurrent access from the same firmware:
-    {
-        let mut s = storage::lock().await;
+    let value = storage::with_lock(async |mut s| {
         let value: Option<u32> = s.get("another_counter").await.unwrap();
         let value = value.unwrap_or_default();
         s.insert("another_counter", value + 1).await.unwrap();
-        info!("Old 'another_counter' value at {}", value);
-    }
+        value
+    })
+    .await;
+    info!("Old 'another_counter' value at {}", value);
+
     info!("");
 
     // Storing a string value
