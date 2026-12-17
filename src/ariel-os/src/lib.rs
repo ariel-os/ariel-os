@@ -83,6 +83,15 @@ pub mod config {
     };
 }
 
+#[cfg(feature = "device-update")]
+pub mod device_update {
+    //! Provides device updating functionality.
+    #[doc(inline)]
+    pub use ariel_os_device_update::{
+        DeviceUpdater, DeviceUpdaterError, HalDeviceUpdater, with_updater_lock,
+    };
+}
+
 /// This module contains all third party crates as used by Ariel OS.
 ///
 /// TODO: The version of this crate (`ariel-os`) will correspond to changes in

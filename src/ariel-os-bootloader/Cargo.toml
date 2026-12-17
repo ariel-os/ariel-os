@@ -12,7 +12,10 @@ ariel-os = { workspace = true, default-features = true, features = [
 ] }
 ariel-os-boards = { workspace = true }
 ariel-os-embassy-common = { workspace = true }
+ariel-os-nvm-driver = { workspace = true }
+ariel-os-rt = { workspace = true }
 embassy-boot = { workspace = true }
+embassy-sync = { workspace = true }
 embedded-storage = { workspace = true }
 
 [lints]

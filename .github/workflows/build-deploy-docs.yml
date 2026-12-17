@@ -76,6 +76,7 @@ jobs:
                   coap,
                   core-affinity,
                   csprng,
+                  device-update,
                   dns,
                   executor-thread,
                   external-interrupts,
