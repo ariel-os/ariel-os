@@ -29,8 +29,15 @@ impl<'n> BootLoaderBackend for HalBootLoaderBackend<'n> {
     type DFU = Nvm<'n>;
     type STATE = Nvm<'n>;
 
-    fn storage_config(&self) -> BootLoaderStorage<'_, Self::ACTIVE, Self::DFU, Self::STATE> {
-        BootLoaderStorage::new_same_flash(&self.nvm, FLASH_OFFSET)
+    fn storage_config_blocking(
+        &self,
+    ) -> BootLoaderStorage<
+        '_,
+        Mutex<CriticalSectionRawMutex, RefCell<Self::ACTIVE>>,
+        Mutex<CriticalSectionRawMutex, RefCell<Self::DFU>>,
+        Mutex<CriticalSectionRawMutex, RefCell<Self::STATE>>,
+    > {
+        BootLoaderStorage::new_same_flash_blocking(&self.nvm, FLASH_OFFSET)
     }
     fn enable_watchdog() {
         unimplemented!()

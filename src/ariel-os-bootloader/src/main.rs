@@ -57,7 +57,7 @@ fn main(_spawner: ariel_os::asynch::Spawner) {
     let flash_config = flash_config();
     let state = try_with_bootloader_lock(|bootloader_backend| {
         let config = bootloader_backend
-            .config(&flash_config)
+            .bootloader_config(&flash_config)
             .expect("valid bootloader config");
 
         // TODO: set up watchdog

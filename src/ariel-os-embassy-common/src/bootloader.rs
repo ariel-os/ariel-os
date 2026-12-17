@@ -3,7 +3,7 @@ use core::{cell::RefCell, ops::Range};
 
 use embassy_boot::BootLoaderConfig;
 use embassy_embedded_hal::flash::partition::BlockingPartition;
-use embassy_sync::blocking_mutex::{Mutex, raw::CriticalSectionRawMutex};
+use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embedded_storage::nor_flash::NorFlash;
 
 const fn max(a: usize, b: usize) -> usize {
@@ -26,22 +26,33 @@ pub struct FlashConfig {
 ///
 /// `<active|dfu|state>_flash_offset` corresponds to where the flash is mapped in the memory.
 /// Set this to 0 if the flash driver already takes into account this offset.
-pub struct BootLoaderStorage<'a, ACTIVE: NorFlash, DFU: NorFlash, STATE: NorFlash> {
-    active_flash_controller: &'a Mutex<CriticalSectionRawMutex, RefCell<ACTIVE>>,
+pub struct BootLoaderStorage<'a, ACTIVE, DFU, STATE> {
+    active_flash_controller: &'a ACTIVE,
     active_flash_offset: u32,
-    dfu_flash_controller: &'a Mutex<CriticalSectionRawMutex, RefCell<DFU>>,
+    dfu_flash_controller: &'a DFU,
     dfu_flash_offset: u32,
-    state_flash_controller: &'a Mutex<CriticalSectionRawMutex, RefCell<STATE>>,
+    state_flash_controller: &'a STATE,
     state_flash_offset: u32,
 }
 
-impl<'a, CONTROLLER: NorFlash> BootLoaderStorage<'a, CONTROLLER, CONTROLLER, CONTROLLER> {
-    /// Create a storage configuration where all the partitions are on the same flash (controller).
+impl<'a, CONTROLLER: NorFlash>
+    BootLoaderStorage<
+        'a,
+        embassy_sync::blocking_mutex::Mutex<CriticalSectionRawMutex, RefCell<CONTROLLER>>,
+        embassy_sync::blocking_mutex::Mutex<CriticalSectionRawMutex, RefCell<CONTROLLER>>,
+        embassy_sync::blocking_mutex::Mutex<CriticalSectionRawMutex, RefCell<CONTROLLER>>,
+    >
+{
+    /// Create a blocking storage configuration where all the partitions are on the same
+    /// flash (controller).
     ///
     /// `flash_offset` corresponds to where the flash is mapped in the memory.
     /// Set this to 0 if the flash driver already takes into account this offset.
-    pub fn new_same_flash(
-        flash_controller: &'a Mutex<CriticalSectionRawMutex, RefCell<CONTROLLER>>,
+    pub fn new_same_flash_blocking(
+        flash_controller: &'a embassy_sync::blocking_mutex::Mutex<
+            CriticalSectionRawMutex,
+            RefCell<CONTROLLER>,
+        >,
         flash_offset: u32,
     ) -> Self {
         Self::new(
@@ -55,18 +66,44 @@ impl<'a, CONTROLLER: NorFlash> BootLoaderStorage<'a, CONTROLLER, CONTROLLER, CON
     }
 }
 
-impl<'a, ACTIVE: NorFlash, DFU: NorFlash, STATE: NorFlash>
-    BootLoaderStorage<'a, ACTIVE, DFU, STATE>
+impl<'a, CONTROLLER: NorFlash>
+    BootLoaderStorage<
+        'a,
+        embassy_sync::mutex::Mutex<CriticalSectionRawMutex, CONTROLLER>,
+        embassy_sync::mutex::Mutex<CriticalSectionRawMutex, CONTROLLER>,
+        embassy_sync::mutex::Mutex<CriticalSectionRawMutex, CONTROLLER>,
+    >
 {
+    /// Create an async storage configuration where all the partitions are on the same
+    /// flash (controller).
+    ///
+    /// `flash_offset` corresponds to where the flash is mapped in the memory.
+    /// Set this to 0 if the flash driver already takes into account this offset.
+    pub fn new_same_flash_async(
+        flash_controller: &'a embassy_sync::mutex::Mutex<CriticalSectionRawMutex, CONTROLLER>,
+        flash_offset: u32,
+    ) -> Self {
+        Self::new(
+            flash_controller,
+            flash_offset,
+            flash_controller,
+            flash_offset,
+            flash_controller,
+            flash_offset,
+        )
+    }
+}
+
+impl<'a, ACTIVE, DFU, STATE> BootLoaderStorage<'a, ACTIVE, DFU, STATE> {
     /// Create a storage configuration with separate flash controllers for each section.
     /// `<active|dfu|state>_flash_offset` corresponds to where the flash is mapped in the memory.
     /// Set this to 0 if the flash driver already takes into account this offset.
     pub fn new(
-        active_flash_controller: &'a Mutex<CriticalSectionRawMutex, RefCell<ACTIVE>>,
+        active_flash_controller: &'a ACTIVE,
         active_flash_offset: u32,
-        dfu_flash_controller: &'a Mutex<CriticalSectionRawMutex, RefCell<DFU>>,
+        dfu_flash_controller: &'a DFU,
         dfu_flash_offset: u32,
-        state_flash_controller: &'a Mutex<CriticalSectionRawMutex, RefCell<STATE>>,
+        state_flash_controller: &'a STATE,
         state_flash_offset: u32,
     ) -> Self {
         Self {
@@ -118,7 +155,7 @@ pub trait BootLoaderBackend {
     ///
     /// Returns [`BootloaderBackendError::InvalidConfig`] when the flash configuration is invalid.
     #[allow(clippy::cast_possible_truncation, clippy::type_complexity)]
-    fn config(
+    fn bootloader_config(
         &self,
         flash_config: &FlashConfig,
     ) -> Result<
@@ -129,7 +166,7 @@ pub trait BootLoaderBackend {
         >,
         BootloaderBackendError,
     > {
-        let storage = self.storage_config();
+        let storage = self.storage_config_blocking();
 
         let active_partition = BlockingPartition::new(
             storage.active_flash_controller,
@@ -168,7 +205,14 @@ pub trait BootLoaderBackend {
     }
 
     /// Return the storage configuration of the platform.
-    fn storage_config(&self) -> BootLoaderStorage<'_, Self::ACTIVE, Self::DFU, Self::STATE>;
+    fn storage_config_blocking(
+        &self,
+    ) -> BootLoaderStorage<
+        '_,
+        embassy_sync::blocking_mutex::Mutex<CriticalSectionRawMutex, RefCell<Self::ACTIVE>>,
+        embassy_sync::blocking_mutex::Mutex<CriticalSectionRawMutex, RefCell<Self::DFU>>,
+        embassy_sync::blocking_mutex::Mutex<CriticalSectionRawMutex, RefCell<Self::STATE>>,
+    >;
 
     /// Enable the watchdog, starting it.
     // Currently not used.
