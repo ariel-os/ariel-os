@@ -13,5 +13,12 @@ defmt = { workspace = true, optional = true }
 embedded-io-async = { workspace = true }
 embedded-storage = { workspace = true }
 
+[target.'cfg(any(context = "stm32", context = "nrf", context = "rp"))'.dependencies]
+ariel-os-embassy-common = { workspace = true }
+ariel-os-rt = { workspace = true }
+embassy-boot = { workspace = true }
+embassy-embedded-hal = { workspace = true }
+embassy-sync = { workspace = true }
+
 [lints]
 workspace = true
