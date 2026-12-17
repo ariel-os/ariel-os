@@ -109,7 +109,7 @@ fn generate_partition_table(inputs: &Inputs) -> String {
 
     let partition_table = PartitionTable::new(partitions);
 
-    partition_table.to_csv().unwrap()
+    partition_table.to_csv()
 }
 
 /// Single application slot layout, using the factory partition type.
