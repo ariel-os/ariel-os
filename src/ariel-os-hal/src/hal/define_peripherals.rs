@@ -175,9 +175,9 @@ macro_rules! group_peripherals {
 /// Its argument is a comma-separated list of items that mostly go into repeated [`define_uart!`](crate::define_uart!) calls
 /// (which define a struct type); see there.
 ///
-/// In addition to that, type aliases are created for easier access; currently, that is only
-/// `HOST_FACING_UART` (an alias to the type of the host facing port, on boards with
-/// `has_host_facing_uart`).
+/// In addition to that, type aliases are created for easier access: `HOST_FACING_UART` (an alias
+/// to the type of the host facing port, on boards with `has_host_facing_uart`), and one for each
+/// name listed in the optional `aliases` field of an item.
 ///
 /// While usable for applications just as well (to set up custom UARTs), it is most useful in board
 /// descriptions, because in addition to the individual exposed UARTs, it can also provide extra
@@ -187,9 +187,9 @@ macro_rules! group_peripherals {
 macro_rules! define_uarts {
     // `host_facing` is captured as `tt` instead of `literal`, so that `_define_host_facing_uarts!`
     // can still match it against `true`/`false`.
-    ( $( { name: $name:ident, device: $device:ident, tx: $tx:ident, rx: $rx:ident, host_facing: $host_facing:tt } ),* $(,)? ) => {
+    ( $( { name: $name:ident, device: $device:ident, tx: $tx:ident, rx: $rx:ident, host_facing: $host_facing:tt $(, aliases: [$($alias:ident,)*])? } ),* $(,)? ) => {
         $(
-            $crate::define_uart!{ name: $name, device: $device, tx: $tx, rx: $rx, host_facing: $host_facing }
+            $crate::define_uart!{ name: $name, device: $device, tx: $tx, rx: $rx, host_facing: $host_facing, aliases: [$($($alias,)*)?] }
         )*
 
         $crate::_define_host_facing_uarts!{
@@ -217,10 +217,12 @@ macro_rules! define_uarts {
 ///
 /// The struct also has a method `.build_with_config()` that can be used to initialize an Ariel OS uart
 /// instance.
+///
+/// For each name in the optional `aliases` field, a type alias to the struct is created.
 #[cfg(feature = "uart")]
 #[macro_export]
 macro_rules! define_uart {
-    ( name: $name:ident, device: $device:ident, tx: $tx:ident, rx: $rx:ident, host_facing: $_host_facing:literal ) => {
+    ( name: $name:ident, device: $device:ident, tx: $tx:ident, rx: $rx:ident, host_facing: $_host_facing:literal $(, aliases: [$($alias:ident,)*])? ) => {
         // Rather than define_peripherals!'ing here, we define our type manually, because we also
         // have to carry the device type, and that's not coming through TakePeripherals.
 
@@ -249,6 +251,10 @@ macro_rules! define_uart {
                 $crate::hal::uart::$device::<'d>::new(self.rx, self.tx, rx_buf, tx_buf, config)
             }
         }
+
+        $($(
+            $crate::define_alias!{ $name = $alias }
+        )*)?
     };
 }
 
