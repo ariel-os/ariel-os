@@ -217,8 +217,11 @@ dependencies = [
 name = "ariel-os-device-update"
 version = "0.6.0"
 dependencies = [
+ "ariel-os-hal",
+ "ariel-os-nvm-driver",
  "defmt 1.1.1",
  "embedded-io-async 0.7.0",
+ "embedded-storage",
 ]
 
 [[package]]
