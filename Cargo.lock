@@ -148,7 +148,10 @@ dependencies = [
  "ariel-os",
  "ariel-os-boards",
  "ariel-os-embassy-common",
+ "ariel-os-nvm-driver",
+ "ariel-os-rt",
  "embassy-boot",
+ "embassy-sync 0.8.0",
  "embedded-storage",
 ]
 
@@ -2111,7 +2114,7 @@ dependencies = [
 [[package]]
 name = "embassy-embedded-hal"
 version = "0.6.0"
-source = "git+https://github.com/ariel-os/embassy?rev=35b4b7a7f612c4d9bfe13c595d52172a5f8b9bbb#35b4b7a7f612c4d9bfe13c595d52172a5f8b9bbb"
+source = "git+https://github.com/ariel-os/embassy?rev=134db49e0c5ff4c8caa8ae1ced8817f2506ce353#134db49e0c5ff4c8caa8ae1ced8817f2506ce353"
 dependencies = [
  "defmt 1.1.1",
  "embassy-futures",
