@@ -54,14 +54,29 @@ pub fn write_memoryx(inputs: &Inputs, out_dir: &std::path::Path) {
 
 #[expect(clippy::missing_panics_doc)]
 fn generate_memoryx(inputs: &Inputs) -> Outputs {
-    let memory = ld_memory::Memory::new();
+    let mut memory = ld_memory::Memory::new();
 
     assert!(inputs.nvm.total_size.is_multiple_of(inputs.nvm.page_size));
 
+    let mut pages_left: u64 = inputs.nvm.total_size.div_euclid(inputs.nvm.page_size);
+
+    // Add the storage partition at the end of the NVM.
+    if let Some(storage_pages) = inputs.layout_kind.storage_pages() {
+        let storage_size = storage_pages * inputs.nvm.page_size;
+        let storage_start =
+            (inputs.nvm.start_address + inputs.nvm.total_size).strict_sub(storage_size);
+
+        let section = MemorySection::new("STORAGE", storage_start, storage_size);
+        memory = memory.add_section(section);
+        pages_left = pages_left.strict_sub(storage_pages);
+    }
+
+    assert!(pages_left > 0, "space should be left for the application");
+
     let mut memory = match inputs.layout_kind {
-        LayoutKind::Direct { .. } => layout_default(inputs, memory),
+        LayoutKind::Direct { .. } => layout_default(inputs, memory, pages_left),
         LayoutKind::Bootloader { .. } | LayoutKind::ApplicationPartition { .. } => {
-            layout_embassy_boot(inputs, memory)
+            layout_embassy_boot(inputs, memory, pages_left)
         }
     };
 
@@ -122,22 +137,11 @@ fn create_section_range_constants(inputs: &Inputs, memory: &ld_memory::Memory) -
 /// Configures the default (no bootloader, all flash for application) layout.
 #[allow(clippy::missing_panics_doc, reason = "constant name is always correct")]
 #[allow(unused, reason = "use depending on features")]
-fn layout_default(inputs: &Inputs, mut memory: ld_memory::Memory) -> ld_memory::Memory {
-    let mut pages_left: u64 = inputs.nvm.total_size.div_euclid(inputs.nvm.page_size);
-
-    // Add the storage partition at the end of the NVM.
-    if let Some(storage_pages) = inputs.layout_kind.storage_pages() {
-        let storage_size = storage_pages * inputs.nvm.page_size;
-        let storage_start =
-            (inputs.nvm.start_address + inputs.nvm.total_size).strict_sub(storage_size);
-
-        let section = MemorySection::new("STORAGE", storage_start, storage_size);
-        memory = memory.add_section(section);
-        pages_left = pages_left.strict_sub(storage_pages);
-    }
-
-    assert!(pages_left > 0, "space should be left for the application");
-
+fn layout_default(
+    inputs: &Inputs,
+    mut memory: ld_memory::Memory,
+    pages_left: u64,
+) -> ld_memory::Memory {
     let section = MemorySection::new(
         "FLASH",
         inputs.nvm.start_address,
@@ -154,7 +158,11 @@ fn layout_default(inputs: &Inputs, mut memory: ld_memory::Memory) -> ld_memory::
     reason = "constant names are always correct"
 )]
 #[allow(unused, reason = "use depending on features")]
-fn layout_embassy_boot(inputs: &Inputs, mut memory: ld_memory::Memory) -> ld_memory::Memory {
+fn layout_embassy_boot(
+    inputs: &Inputs,
+    mut memory: ld_memory::Memory,
+    mut pages_left: u64,
+) -> ld_memory::Memory {
     fn set_section_name(section: &MemorySection, name: String) -> MemorySection {
         MemorySection::new(name, section.get_origin(), section.get_length())
     }
@@ -195,7 +203,6 @@ fn layout_embassy_boot(inputs: &Inputs, mut memory: ld_memory::Memory) -> ld_mem
     .unwrap_or(6);
 
     let mut current_address: u64 = inputs.nvm.start_address;
-    let mut pages_left: u64 = inputs.nvm.total_size.div_euclid(inputs.nvm.page_size);
 
     let bootloader_section_length = bootloader_size_pages * inputs.nvm.page_size;
     memory = memory.add_section(fix_linker_name(
@@ -482,6 +489,52 @@ mod tests {
         pub const FLASH: core::ops::Range<u32> = 0x8000000..0x803f000;
         pub const RAM: core::ops::Range<u32> = 0x20000000..0x2000a000;
         ");
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Err(std::env::VarError::NotPresent),
+            section_reserve_bytes: Err(std::env::VarError::NotPresent),
+            ld_includes: Err(std::env::VarError::NotPresent),
+            layout_kind: LayoutKind::ApplicationPartition {
+                bootloader_section_size_pages: Some(5),
+                storage_pages: Some(2),
+            },
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _STORAGE_start = 0x803F000;
+        _STORAGE_length = 0x1000;
+        _BOOTLOADER_start = 0x8000000;
+        _BOOTLOADER_length = 0x2800;
+        _BOOTLOADER_STATE_start = 0x8002800;
+        _BOOTLOADER_STATE_length = 0x800;
+        _FLASH_start = 0x8003000;
+        _FLASH_length = 0x1D800;
+        _DFU_start = 0x8020800;
+        _DFU_length = 0x1E000;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0xA000;
+
+        MEMORY
+        {
+            STORAGE : ORIGIN = 0x803F000, LENGTH = 0x1000
+            BOOTLOADER : ORIGIN = 0x8000000, LENGTH = 0x2800
+            BOOTLOADER_STATE : ORIGIN = 0x8002800, LENGTH = 0x800
+            FLASH : ORIGIN = 0x8003000, LENGTH = 0x1D800
+            DFU : ORIGIN = 0x8020800, LENGTH = 0x1E000
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0xA000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const STORAGE: core::ops::Range<u32> = 0x803f000..0x8040000;
+        pub const BOOTLOADER: core::ops::Range<u32> = 0x8000000..0x8002800;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 0x8002800..0x8003000;
+        pub const ACTIVE: core::ops::Range<u32> = 0x8003000..0x8020800;
+        pub const DFU: core::ops::Range<u32> = 0x8020800..0x803e800;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x2000a000;
+        ");
     }
 
     #[test]
@@ -685,6 +738,61 @@ mod tests {
         pub const SRAM4: core::ops::Range<u32> = 0x20040000..0x20041000;
         pub const SRAM5: core::ops::Range<u32> = 0x20041000..0x20042000;
         ");
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Ok(String::from("SRAM4:0x20040000:4096,SRAM5:0x20041000:4096")),
+            // No `boot2` inside the application when used as payload.
+            section_reserve_bytes: Err(std::env::VarError::NotPresent),
+            ld_includes: Err(std::env::VarError::NotPresent),
+            layout_kind: LayoutKind::ApplicationPartition {
+                bootloader_section_size_pages: Some(4),
+                storage_pages: Some(2),
+            },
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _STORAGE_start = 0x101FE000;
+        _STORAGE_length = 0x2000;
+        _BOOTLOADER_start = 0x10000000;
+        _BOOTLOADER_length = 0x4000;
+        _BOOTLOADER_STATE_start = 0x10004000;
+        _BOOTLOADER_STATE_length = 0x1000;
+        _FLASH_start = 0x10005000;
+        _FLASH_length = 0xFC000;
+        _DFU_start = 0x10101000;
+        _DFU_length = 0xFD000;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0x40000;
+        _SRAM4_start = 0x20040000;
+        _SRAM4_length = 0x1000;
+        _SRAM5_start = 0x20041000;
+        _SRAM5_length = 0x1000;
+
+        MEMORY
+        {
+            STORAGE : ORIGIN = 0x101FE000, LENGTH = 0x2000
+            BOOTLOADER : ORIGIN = 0x10000000, LENGTH = 0x4000
+            BOOTLOADER_STATE : ORIGIN = 0x10004000, LENGTH = 0x1000
+            FLASH : ORIGIN = 0x10005000, LENGTH = 0xFC000
+            DFU : ORIGIN = 0x10101000, LENGTH = 0xFD000
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x40000
+            SRAM4 : ORIGIN = 0x20040000, LENGTH = 0x1000
+            SRAM5 : ORIGIN = 0x20041000, LENGTH = 0x1000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const STORAGE: core::ops::Range<u32> = 0x101fe000..0x10200000;
+        pub const BOOTLOADER: core::ops::Range<u32> = 0x10000000..0x10004000;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 0x10004000..0x10005000;
+        pub const ACTIVE: core::ops::Range<u32> = 0x10005000..0x10101000;
+        pub const DFU: core::ops::Range<u32> = 0x10101000..0x101fe000;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x20040000;
+        pub const SRAM4: core::ops::Range<u32> = 0x20040000..0x20041000;
+        pub const SRAM5: core::ops::Range<u32> = 0x20041000..0x20042000;
+        ");
     }
 
     #[test]
@@ -780,6 +888,62 @@ mod tests {
         pub const SRAM4: core::ops::Range<u32> = 0x20080000..0x20081000;
         pub const SRAM5: core::ops::Range<u32> = 0x20081000..0x20082000;
         ");
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Ok(String::from("SRAM4:0x20080000:4096,SRAM5:0x20081000:4096")),
+            section_reserve_bytes: Err(std::env::VarError::NotPresent),
+            ld_includes: Ok(String::from("memory-rp235xa.x")),
+            layout_kind: LayoutKind::ApplicationPartition {
+                bootloader_section_size_pages: Some(4),
+                storage_pages: Some(2),
+            },
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _STORAGE_start = 0x103FE000;
+        _STORAGE_length = 0x2000;
+        _BOOTLOADER_start = 0x10000000;
+        _BOOTLOADER_length = 0x4000;
+        _BOOTLOADER_STATE_start = 0x10004000;
+        _BOOTLOADER_STATE_length = 0x1000;
+        _FLASH_start = 0x10005000;
+        _FLASH_length = 0x1FC000;
+        _DFU_start = 0x10201000;
+        _DFU_length = 0x1FD000;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0x80000;
+        _SRAM4_start = 0x20080000;
+        _SRAM4_length = 0x1000;
+        _SRAM5_start = 0x20081000;
+        _SRAM5_length = 0x1000;
+
+        MEMORY
+        {
+            STORAGE : ORIGIN = 0x103FE000, LENGTH = 0x2000
+            BOOTLOADER : ORIGIN = 0x10000000, LENGTH = 0x4000
+            BOOTLOADER_STATE : ORIGIN = 0x10004000, LENGTH = 0x1000
+            FLASH : ORIGIN = 0x10005000, LENGTH = 0x1FC000
+            DFU : ORIGIN = 0x10201000, LENGTH = 0x1FD000
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x80000
+            SRAM4 : ORIGIN = 0x20080000, LENGTH = 0x1000
+            SRAM5 : ORIGIN = 0x20081000, LENGTH = 0x1000
+        }
+
+        INCLUDE memory-rp235xa.x
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const STORAGE: core::ops::Range<u32> = 0x103fe000..0x10400000;
+        pub const BOOTLOADER: core::ops::Range<u32> = 0x10000000..0x10004000;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 0x10004000..0x10005000;
+        pub const ACTIVE: core::ops::Range<u32> = 0x10005000..0x10201000;
+        pub const DFU: core::ops::Range<u32> = 0x10201000..0x103fe000;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x20080000;
+        pub const SRAM4: core::ops::Range<u32> = 0x20080000..0x20081000;
+        pub const SRAM5: core::ops::Range<u32> = 0x20081000..0x20082000;
+        ");
     }
 
     #[test]
@@ -853,6 +1017,52 @@ mod tests {
         assert_snapshot!(outputs.linker_sections, @"
         pub const STORAGE: core::ops::Range<u32> = 0xfe000..0x100000;
         pub const FLASH: core::ops::Range<u32> = 0x0..0xfe000;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x20040000;
+        ");
+
+        let inputs = Inputs {
+            nvm,
+            ram,
+            extra_sections: Err(std::env::VarError::NotPresent),
+            section_reserve_bytes: Err(std::env::VarError::NotPresent),
+            ld_includes: Err(std::env::VarError::NotPresent),
+            layout_kind: LayoutKind::ApplicationPartition {
+                bootloader_section_size_pages: Some(4),
+                storage_pages: Some(2),
+            },
+        };
+        let outputs = generate_memoryx(&inputs);
+
+        assert_snapshot!(outputs.memoryx, @"
+        _STORAGE_start = 0xFE000;
+        _STORAGE_length = 0x2000;
+        _BOOTLOADER_start = 0x0;
+        _BOOTLOADER_length = 0x4000;
+        _BOOTLOADER_STATE_start = 0x4000;
+        _BOOTLOADER_STATE_length = 0x1000;
+        _FLASH_start = 0x5000;
+        _FLASH_length = 0x7C000;
+        _DFU_start = 0x81000;
+        _DFU_length = 0x7D000;
+        _RAM_start = 0x20000000;
+        _RAM_length = 0x40000;
+
+        MEMORY
+        {
+            STORAGE : ORIGIN = 0xFE000, LENGTH = 0x2000
+            BOOTLOADER : ORIGIN = 0x0, LENGTH = 0x4000
+            BOOTLOADER_STATE : ORIGIN = 0x4000, LENGTH = 0x1000
+            FLASH : ORIGIN = 0x5000, LENGTH = 0x7C000
+            DFU : ORIGIN = 0x81000, LENGTH = 0x7D000
+            RAM (rwx): ORIGIN = 0x20000000, LENGTH = 0x40000
+        }
+        ");
+        assert_snapshot!(outputs.linker_sections, @"
+        pub const STORAGE: core::ops::Range<u32> = 0xfe000..0x100000;
+        pub const BOOTLOADER: core::ops::Range<u32> = 0x0..0x4000;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 0x4000..0x5000;
+        pub const ACTIVE: core::ops::Range<u32> = 0x5000..0x81000;
+        pub const DFU: core::ops::Range<u32> = 0x81000..0xfe000;
         pub const RAM: core::ops::Range<u32> = 0x20000000..0x20040000;
         ");
     }

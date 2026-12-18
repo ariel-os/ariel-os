@@ -63,7 +63,7 @@ fn main() {
     #[cfg(feature = "memory-x")]
     {
         #[allow(unused_variables, reason = "conditional compilation")]
-        let storage_pages = cfg_select! {
+        let storage_pages: Option<u64> = cfg_select! {
             feature = "storage" => Some(2),
             _ => None,
         };
