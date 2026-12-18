@@ -18,8 +18,8 @@ opt-level = 3
 [patch.crates-io]
 # ariel-os embassy forks
 
-# branch = "embassy-embedded-hal-v0.6.0+ariel-os"
-embassy-embedded-hal = { git = "https://github.com/ariel-os/embassy", rev = "35b4b7a7f612c4d9bfe13c595d52172a5f8b9bbb" }
+# branch = "embassy-embedded-hal-v0.6.0+ariel-os+BlockingAsync"
+embassy-embedded-hal = { git = "https://github.com/ariel-os/embassy", rev = "134db49e0c5ff4c8caa8ae1ced8817f2506ce353" }
 # branch = "embassy-hal-internal-v0.5.0+ariel-os"
 embassy-hal-internal = { git = "https://github.com/ariel-os/embassy", rev = "c7024cd2ee96f83d95f91570b2d445f95a222512" }
 # branch = "embassy-net-v0.9.1+ariel-os": backport of https://github.com/embassy-rs/embassy/pull/6195
@@ -42,5 +42,6 @@ esp-println = { git = "https://github.com/ariel-os/esp-hal", rev = "415f00eca734
 esp-radio = { git = "https://github.com/ariel-os/esp-hal", rev = "415f00eca734fd0c8592e61041959af8893167bb" }
 esp-radio-rtos-driver = { git = "https://github.com/ariel-os/esp-hal", rev = "415f00eca734fd0c8592e61041959af8893167bb" }
 esp-rom-sys = { git = "https://github.com/ariel-os/esp-hal", rev = "415f00eca734fd0c8592e61041959af8893167bb" }
+esp-storage = { git = "https://github.com/ariel-os/esp-hal", rev = "415f00eca734fd0c8592e61041959af8893167bb" }
 esp-sync = { git = "https://github.com/ariel-os/esp-hal", rev = "415f00eca734fd0c8592e61041959af8893167bb" }
 xtensa-lx-rt = { git = "https://github.com/ariel-os/esp-hal", rev = "415f00eca734fd0c8592e61041959af8893167bb" }

@@ -249,7 +249,7 @@ defmt = [
 ]
 log = ["ariel-os-hal/log"]
 
-bootloader = ["ariel-os-hal/bootloader"]
+bootloader = ["ariel-os-hal/bootloader", "nvm-driver"]
 
 _test = ["dhcpv4", "external-interrupts", "i2c", "spi", "time"]
 

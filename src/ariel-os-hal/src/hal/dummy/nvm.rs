@@ -46,9 +46,31 @@ impl embedded_storage_async::nor_flash::ReadNorFlash for Nvm<'_> {
         todo!()
     }
 }
+
+impl embedded_storage::nor_flash::NorFlash for Nvm<'_> {
+    const ERASE_SIZE: usize = 42;
+    const WRITE_SIZE: usize = 42;
+    fn erase(&mut self, from: u32, to: u32) -> Result<(), Self::Error> {
+        unimplemented!()
+    }
+    fn write(&mut self, offset: u32, bytes: &[u8]) -> Result<(), Self::Error> {
+        unimplemented!()
+    }
+}
+
+impl embedded_storage::nor_flash::ReadNorFlash for Nvm<'_> {
+    const READ_SIZE: usize = 42;
+    fn capacity(&self) -> usize {
+        unimplemented!()
+    }
+    fn read(&mut self, offset: u32, bytes: &mut [u8]) -> Result<(), Self::Error> {
+        unimplemented!()
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub struct NvmError;
-impl embedded_storage_async::nor_flash::NorFlashError for NvmError {
+impl embedded_storage::nor_flash::NorFlashError for NvmError {
     fn kind(&self) -> embedded_storage_async::nor_flash::NorFlashErrorKind {
         todo!()
     }
