@@ -3,8 +3,12 @@
 Ariel OS supports persistent storage on a number of boards.
 It provides a key–value pair store based on [sequential-storage].
 
-This storage module is responsible for setting up the flash storage,
+This storage module is responsible for setting up the storage in non-volatile memory,
 and provides the functions to interact with the key–value pair store in the storage.
+
+> [!NOTE]
+> Currently only [flash memory][flash-memory-glossary-book] is supported.
+> Support for other types of [non-volatile memory][nvm-glossary-book] should be added in the future.
 
 ## Use Cases
 
@@ -42,7 +46,7 @@ See the [example][storage-example-repo] for details on the usage.
 The underlying [sequential-storage] crate guarantees that the storage can be repaired
 after power failure during operations.
 Corruption may lead to unrecoverable data that cannot be repaired.
-The repair will make sure that the flash state is recovered,
+The repair will make sure that the storage state is recovered,
 so that any next operation should succeed.
 
 ## Flash Requirements
@@ -74,3 +78,5 @@ due to a crash leading to a reboot.
 [serde-serialize]: https://docs.rs/serde/latest/serde/trait.Serialize.html
 [serde-deserialize]: https://docs.rs/serde/latest/serde/trait.Deserialize.html
 [postcard]: https://github.com/jamesmunns/postcard
+[flash-memory-glossary-book]: ./glossary.md#flash-memory
+[nvm-glossary-book]: ./glossary.md#non-volatile-memory
