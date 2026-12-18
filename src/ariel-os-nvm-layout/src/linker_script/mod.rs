@@ -94,7 +94,10 @@ fn create_section_range_constants(inputs: &Inputs, memory: &ld_memory::Memory) -
             section.get_origin(),
             section.get_origin() + section.get_length(),
         );
-        let _ = writeln!(s, "pub const {name}: core::ops::Range<u32> = {from}..{to};");
+        let _ = writeln!(
+            s,
+            "pub const {name}: core::ops::Range<u32> = {from:#x}..{to:#x};"
+        );
     }
     s
 }
@@ -320,8 +323,8 @@ mod tests {
         }
         ");
         assert_snapshot!(outputs.linker_sections, @"
-        pub const FLASH: core::ops::Range<u32> = 134217728..134479872;
-        pub const RAM: core::ops::Range<u32> = 536870912..536911872;
+        pub const FLASH: core::ops::Range<u32> = 0x8000000..0x8040000;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x2000a000;
         ");
 
         let inputs = Inputs {
@@ -358,11 +361,11 @@ mod tests {
         }
         ");
         assert_snapshot!(outputs.linker_sections, @"
-        pub const BOOTLOADER: core::ops::Range<u32> = 134217728..134227968;
-        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 134227968..134230016;
-        pub const ACTIVE: core::ops::Range<u32> = 134230016..134352896;
-        pub const DFU: core::ops::Range<u32> = 134352896..134477824;
-        pub const RAM: core::ops::Range<u32> = 536870912..536911872;
+        pub const BOOTLOADER: core::ops::Range<u32> = 0x8000000..0x8002800;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 0x8002800..0x8003000;
+        pub const ACTIVE: core::ops::Range<u32> = 0x8003000..0x8021000;
+        pub const DFU: core::ops::Range<u32> = 0x8021000..0x803f800;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x2000a000;
         ");
 
         let inputs = Inputs {
@@ -399,11 +402,11 @@ mod tests {
         }
         ");
         assert_snapshot!(outputs.linker_sections, @"
-        pub const BOOTLOADER: core::ops::Range<u32> = 134217728..134227968;
-        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 134227968..134230016;
-        pub const ACTIVE: core::ops::Range<u32> = 134230016..134352896;
-        pub const DFU: core::ops::Range<u32> = 134352896..134477824;
-        pub const RAM: core::ops::Range<u32> = 536870912..536911872;
+        pub const BOOTLOADER: core::ops::Range<u32> = 0x8000000..0x8002800;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 0x8002800..0x8003000;
+        pub const ACTIVE: core::ops::Range<u32> = 0x8003000..0x8021000;
+        pub const DFU: core::ops::Range<u32> = 0x8021000..0x803f800;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x2000a000;
         ");
     }
 
@@ -451,11 +454,11 @@ mod tests {
         }
         ");
         assert_snapshot!(outputs.linker_sections, @"
-        pub const BOOT2: core::ops::Range<u32> = 268435456..268435712;
-        pub const FLASH: core::ops::Range<u32> = 268435712..270532608;
-        pub const RAM: core::ops::Range<u32> = 536870912..537133056;
-        pub const SRAM4: core::ops::Range<u32> = 537133056..537137152;
-        pub const SRAM5: core::ops::Range<u32> = 537137152..537141248;
+        pub const BOOT2: core::ops::Range<u32> = 0x10000000..0x10000100;
+        pub const FLASH: core::ops::Range<u32> = 0x10000100..0x10200000;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x20040000;
+        pub const SRAM4: core::ops::Range<u32> = 0x20040000..0x20041000;
+        pub const SRAM5: core::ops::Range<u32> = 0x20041000..0x20042000;
         ");
 
         let inputs = Inputs {
@@ -501,14 +504,14 @@ mod tests {
         }
         ");
         assert_snapshot!(outputs.linker_sections, @"
-        pub const BOOT2: core::ops::Range<u32> = 268435456..268435712;
-        pub const BOOTLOADER: core::ops::Range<u32> = 268435712..268451840;
-        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 268451840..268455936;
-        pub const ACTIVE: core::ops::Range<u32> = 268455936..269492224;
-        pub const DFU: core::ops::Range<u32> = 269492224..270532608;
-        pub const RAM: core::ops::Range<u32> = 536870912..537133056;
-        pub const SRAM4: core::ops::Range<u32> = 537133056..537137152;
-        pub const SRAM5: core::ops::Range<u32> = 537137152..537141248;
+        pub const BOOT2: core::ops::Range<u32> = 0x10000000..0x10000100;
+        pub const BOOTLOADER: core::ops::Range<u32> = 0x10000100..0x10004000;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 0x10004000..0x10005000;
+        pub const ACTIVE: core::ops::Range<u32> = 0x10005000..0x10102000;
+        pub const DFU: core::ops::Range<u32> = 0x10102000..0x10200000;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x20040000;
+        pub const SRAM4: core::ops::Range<u32> = 0x20040000..0x20041000;
+        pub const SRAM5: core::ops::Range<u32> = 0x20041000..0x20042000;
         ");
 
         let inputs = Inputs {
@@ -552,13 +555,13 @@ mod tests {
         }
         ");
         assert_snapshot!(outputs.linker_sections, @"
-        pub const BOOTLOADER: core::ops::Range<u32> = 268435456..268451840;
-        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 268451840..268455936;
-        pub const ACTIVE: core::ops::Range<u32> = 268455936..269492224;
-        pub const DFU: core::ops::Range<u32> = 269492224..270532608;
-        pub const RAM: core::ops::Range<u32> = 536870912..537133056;
-        pub const SRAM4: core::ops::Range<u32> = 537133056..537137152;
-        pub const SRAM5: core::ops::Range<u32> = 537137152..537141248;
+        pub const BOOTLOADER: core::ops::Range<u32> = 0x10000000..0x10004000;
+        pub const BOOTLOADER_STATE: core::ops::Range<u32> = 0x10004000..0x10005000;
+        pub const ACTIVE: core::ops::Range<u32> = 0x10005000..0x10102000;
+        pub const DFU: core::ops::Range<u32> = 0x10102000..0x10200000;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x20040000;
+        pub const SRAM4: core::ops::Range<u32> = 0x20040000..0x20041000;
+        pub const SRAM5: core::ops::Range<u32> = 0x20041000..0x20042000;
         ");
     }
 
@@ -605,10 +608,10 @@ mod tests {
         INCLUDE memory-rp235xa.x
         ");
         assert_snapshot!(outputs.linker_sections, @"
-        pub const FLASH: core::ops::Range<u32> = 268435456..272629760;
-        pub const RAM: core::ops::Range<u32> = 536870912..537395200;
-        pub const SRAM4: core::ops::Range<u32> = 537395200..537399296;
-        pub const SRAM5: core::ops::Range<u32> = 537399296..537403392;
+        pub const FLASH: core::ops::Range<u32> = 0x10000000..0x10400000;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x20080000;
+        pub const SRAM4: core::ops::Range<u32> = 0x20080000..0x20081000;
+        pub const SRAM5: core::ops::Range<u32> = 0x20081000..0x20082000;
         ");
     }
 
@@ -647,8 +650,8 @@ mod tests {
         }
         ");
         assert_snapshot!(outputs.linker_sections, @"
-        pub const FLASH: core::ops::Range<u32> = 0..1048576;
-        pub const RAM: core::ops::Range<u32> = 536870912..537133056;
+        pub const FLASH: core::ops::Range<u32> = 0x0..0x100000;
+        pub const RAM: core::ops::Range<u32> = 0x20000000..0x20040000;
         ");
     }
 
@@ -690,9 +693,9 @@ mod tests {
         }
         ");
         assert_snapshot!(outputs.linker_sections, @"
-        pub const FLASH: core::ops::Range<u32> = 0..1048576;
-        pub const MODEM: core::ops::Range<u32> = 536870912..536903680;
-        pub const RAM: core::ops::Range<u32> = 536903680..537133056;
+        pub const FLASH: core::ops::Range<u32> = 0x0..0x100000;
+        pub const MODEM: core::ops::Range<u32> = 0x20000000..0x20008000;
+        pub const RAM: core::ops::Range<u32> = 0x20008000..0x20040000;
         ");
     }
 }
