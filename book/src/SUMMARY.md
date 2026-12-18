@@ -157,6 +157,8 @@
 - [Persistent Storage](./storage.md)
 - [Native Target](./native-target.md)
 - [Testing](./testing.md)
+- [Device Updates](./device-updates.md)
+  - [Multi-Partition Bootloaders](./multipartition-bootloaders.md)
 - [Tooling](./tooling/index.md)
   - [Ferrocene](./tooling/ferrocene.md)
 - [Code Editor Configuration](./code-editor-configuration.md)
