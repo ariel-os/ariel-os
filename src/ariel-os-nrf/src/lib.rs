@@ -107,22 +107,45 @@ mod private {
 }
 
 #[doc(hidden)]
-#[allow(unused_mut, reason = "conditional compilation")]
 #[must_use]
 pub fn init() -> OptionalPeripherals {
     enable_flash_cache();
 
-    let mut config = Config::default();
+    let peripherals = embassy_nrf::init(hal_config());
+    OptionalPeripherals::from(peripherals)
+}
 
+/// Returns the HAL's configuration.
+///
+/// With BLE, MPSL runs the radio's interrupts (RADIO, TIMER0, RTC0) at priority 0, and they must
+/// not be delayed; its low-priority work and `CLOCK_POWER` are at priority 4. embassy-nrf puts
+/// GPIOTE and its time driver at priority 0 by default, and documents that they "should be lower
+/// priority than softdevice if used": with BLE, both are at priority 2, which is what
+/// nrf-softdevice's documentation gives for the same case.
+fn hal_config() -> Config {
+    #[cfg_attr(
+        not(all(
+            feature = "ble",
+            any(feature = "external-interrupts", feature = "time", context = "nrf54l")
+        )),
+        expect(unused_mut, reason = "only BLE changes the defaults")
+    )]
+    let mut config = Config::default();
     #[cfg(all(feature = "ble", context = "nrf54l"))]
     {
         // BLE needs the clock speed to be 128MHz, this is indicated in the Multiprotocol Service Layer integration notes
         // https://nrfconnectdocs.nordicsemi.com/ncs/3.4.0/nrfxlib/mpsl/doc/mpsl.html
         config.clock_speed = embassy_nrf::config::ClockSpeed::CK128;
     }
-
-    let peripherals = embassy_nrf::init(config);
-    OptionalPeripherals::from(peripherals)
+    #[cfg(all(feature = "ble", feature = "external-interrupts"))]
+    {
+        config.gpiote_interrupt_priority = embassy_nrf::interrupt::Priority::P2;
+    }
+    #[cfg(all(feature = "ble", feature = "time"))]
+    {
+        config.time_interrupt_priority = embassy_nrf::interrupt::Priority::P2;
+    }
+    config
 }
 
 fn enable_flash_cache() {
