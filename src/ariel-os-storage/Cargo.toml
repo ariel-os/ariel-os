@@ -9,6 +9,7 @@ license.workspace = true
 [dependencies]
 ariel-os-log = { workspace = true }
 ariel-os-nvm-driver = { workspace = true }
+ariel-os-rt = { workspace = true }
 ariel-os-utils = { workspace = true }
 arrayvec = { version = "0.7.4", default-features = false }
 embassy-sync = { workspace = true }
@@ -19,9 +20,6 @@ serde = { workspace = true, default-features = false }
 
 [target.'cfg(context = "rp")'.dependencies]
 embassy-time = { workspace = true, default-features = false }
-
-[build-dependencies]
-ariel-os-buildutils = { workspace = true }
 
 [lints]
 workspace = true

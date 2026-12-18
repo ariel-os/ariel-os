@@ -5,7 +5,6 @@
 
 #![cfg_attr(not(test), no_std)]
 #![deny(missing_docs)]
-#![expect(unsafe_code)]
 // TODO: overhaul errors
 #![expect(clippy::missing_errors_doc)]
 
@@ -21,29 +20,26 @@ pub use storage::*;
 const MARKER_KEY: &str = "ARIEL_INIT_MARK";
 const MARKER_VALUE: u8 = 0;
 
-/// Gets a [`Range`] from the linker that can be used for a global [`Storage`].
-///
-/// This expects two symbols `__storage_start` and `__storage_end`.
-/// This function is also the place to configure a platform dependent `OFFSET`,
-/// which configures an offset between the linker flash address map and the
-/// flash driver address map.
-fn flash_range_from_linker() -> Range<u32> {
-    #[cfg(context = "ariel-os")]
-    const OFFSET: u32 =
-        ariel_os_utils::u32_from_env!("CHIP_NVM_START_ADDRESS", "chip nvm start address");
-    // Default for platform-independent tooling.
-    #[cfg(not(context = "ariel-os"))]
-    const OFFSET: u32 = 0x0;
+/// Returns a [`Range`] that can be used for [`Storage`].
+fn flash_range() -> Range<u32> {
+    cfg_select! {
+        context = "ariel-os" => {
+            const OFFSET: u32 =
+                ariel_os_utils::u32_from_env!("CHIP_NVM_START_ADDRESS", "chip nvm start address");
 
-    unsafe extern "C" {
-        static __storage_start: u32;
-        static __storage_end: u32;
+            let flash_range = ariel_os_rt::memory::sections::STORAGE;
+            ariel_os_log::debug!(
+                "storage: using flash range {:#x}..{:#x}",
+                flash_range.start, flash_range.end
+            );
+
+            flash_range.start - OFFSET..flash_range.end - OFFSET
+        }
+        _ => {
+            // Default for platform-independent tooling.
+            0..0
+        }
     }
-
-    let start = &raw const __storage_start as u32 - OFFSET;
-    let end = &raw const __storage_end as u32 - OFFSET;
-
-    start..end
 }
 
 /// Initializes the global storage.
@@ -135,7 +131,7 @@ pub async fn erase_all() -> Result<(), sequential_storage::Error<NvmError>> {
 /// }).await;
 /// ```
 pub async fn with_lock<T>(f: impl AsyncFnOnce(storage::Storage<Nvm<'_>>) -> T) -> T {
-    let flash_range = flash_range_from_linker();
+    let flash_range = flash_range();
     ariel_os_nvm_driver::with_lock(async |nvm| {
         let storage = Storage::new(nvm, flash_range);
         f(storage).await
