@@ -4,9 +4,8 @@
 //! [1] <https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32c3/api-guides/partition-tables.html#offset-size/>
 //! [2] <https://github.com/esp-rs/espflash/blob/1ada950954af4556fb29ceb9f5b5edf11d7f2e8a/espflash/src/image_format/idf.rs#L796-L824/>.
 
-use std::path::PathBuf;
+use std::path::Path;
 
-use ariel_os_buildutils::env_var_and_rerun_if_changed;
 use esp_idf_part::{AppType, DataType, Flags, Partition, PartitionTable, SubType, Type};
 
 use crate::Nvm;
@@ -27,51 +26,20 @@ pub enum LayoutKind {
     DualOta,
 }
 
-/// Generate the esp32 partition table.
-///
-/// This is the esp-idf default bootloader setup.
+/// Generates and writes the partition table required for the ESP-IDF bootloader.
 ///
 /// # Panics
-/// Panics if called outside of a known laze context.
+///
+/// Panics if the partition table cannot be written to a file.
 #[cfg(feature = "esp-partition")]
-pub fn gen_esp_partition_table(inputs: &Inputs) {
+pub fn write_partition_table(inputs: &Inputs, output_path: &Path) {
     let partition_table = generate_partition_table(inputs);
 
-    // Construct a canonical path below `$OUT_DIR/ to put ${app}-partitions.csv`.
-    // This needs to match what `laze` expects.
-    // TODO: encoding ${app} here actually format!es a rerun for every application,
-    // as that obviously changes for every application.
-    let path = {
-        let filename = format!(
-            "{}-partitions.csv",
-            env_var_and_rerun_if_changed("CONFIG_APPLICATION").unwrap()
-        );
-
-        let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
-
-        // Cargo 1.100 uses `<crate>/hash/out`, pre-1.100 uses `<crate>-hash/out`.
-        // This beast checks if <out>/../../ equals `ariel-os-rt` and selects which variant we're
-        // on based on that.
-        let n = match out_dir
-            .ancestors()
-            .nth(2)
-            .unwrap()
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .as_ref()
-        {
-            "ariel-os-rt" => 4,
-            _ => 3,
-        };
-
-        out_dir.ancestors().nth(n).unwrap().join(filename)
-    };
-
-    std::fs::write(path, partition_table).unwrap();
+    std::fs::write(output_path, partition_table).unwrap();
 }
 
 #[expect(clippy::missing_panics_doc)]
+#[must_use]
 fn generate_partition_table(inputs: &Inputs) -> String {
     // Starts right after the bootloader, this is the default value and is also used by [2].
     const PARTITION_TABLE_OFFSET: u32 = 0x8000;
