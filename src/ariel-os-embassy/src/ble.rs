@@ -3,7 +3,9 @@
 //! All interactions happen through the [`trouble_host::Stack`] struct that can be obtained using
 //! [`ble_stack()`].
 //!
-//! The address of the device is randomly generated at boot and may be rotated during execution.
+//! The address of the device is randomly generated at boot and may be rotated during execution,
+//! unless the `ble-config-static-address` or `ble-config-address-from-device-id` laze module
+//! fixes it.
 //!
 //! # Current implementation
 //!
@@ -70,7 +72,10 @@ pub fn current_address() -> impl Future<Output = Address> {
 }
 
 /// Generates a random address.
-#[cfg(not(feature = "ble-config-static-address"))]
+#[cfg(not(any(
+    feature = "ble-config-static-address",
+    feature = "ble-config-address-from-device-id"
+)))]
 fn get_random_addr() -> [u8; 6] {
     let mut addr = [0u8; 6];
     rand_core::RngCore::fill_bytes(&mut ariel_os_random::crypto_rng(), &mut addr);
@@ -85,6 +90,28 @@ fn get_random_addr() -> [u8; 6] {
         "CONFIG_BLE_STATIC_ADDRESS",
         "static address for BLE in format XX:XX:XX:XX:XX:XX",
     )
+}
+
+/// The interface index the BLE address is derived with, so it differs from the device's other
+/// EUI-48 addresses (see [`ariel_os_identity::interface_eui48()`]).
+#[cfg(feature = "ble-config-address-from-device-id")]
+const BLE_INTERFACE_INDEX: u32 = u32::from_be_bytes(*b"BLE\0");
+
+/// Derives the address from the device's identity: the same on every boot, so bonds made with it
+/// still hold after a reboot.
+#[cfg(all(
+    feature = "ble-config-address-from-device-id",
+    not(feature = "ble-config-static-address")
+))]
+fn get_random_addr() -> [u8; 6] {
+    if let Ok(eui48) = ariel_os_identity::interface_eui48(BLE_INTERFACE_INDEX) {
+        eui48.0
+    } else {
+        ariel_os_log::warn!("no device identity: using a random BLE address");
+        let mut addr = [0u8; 6];
+        rand_core::RngCore::fill_bytes(&mut ariel_os_random::crypto_rng(), &mut addr);
+        addr
+    }
 }
 
 /// Returns the system BLE stack, [`BleStack`].

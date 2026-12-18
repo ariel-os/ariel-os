@@ -37,6 +37,12 @@ To set an address that will persist across reboots, use the `ble-config-static-a
 > [!NOTE]
 > The address will be advertised as a [random static address](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/low-energy-controller/link-layer-specification.html#UUID-7edea27a-a47f-8436-4bd7-aedc1945c366_figure-idm4497995733171233616486354268) and the two most significant bits of the address will therefore be set to 1.
 
+### Using an Address Derived from the Device Identity
+
+To keep an address across reboots without building one into the firmware, use the `ble-config-address-from-device-id` [laze module][laze-modules-book].
+The address is derived from the device identity, as [`interface_eui48()`][identity-interface-eui48-rustdoc] derives one, so it is the same on every boot and differs between devices, which a peripheral needs for bonds to hold across reboots.
+Like a static address, it can be tracked.
+
 ## Using the BLE Stack
 
 To use BLE in your application, you need to get the pre-configured stack and build the host instance from it:
@@ -74,3 +80,4 @@ See [the Ariel OS examples](https://github.com/ariel-os/ariel-os/tree/main/examp
 [trouble-doc]: https://embassy.dev/trouble/#_concepts
 [trouble-host-stack]: https://docs.embassy.dev/trouble-host/0.1.0/default/struct.Stack.html
 [trouble-host-host]: https://docs.embassy.dev/trouble-host/0.1.0/default/struct.Host.html
+[identity-interface-eui48-rustdoc]: https://ariel-os.github.io/ariel-os/dev/docs/api/ariel_os/identity/fn.interface_eui48.html
