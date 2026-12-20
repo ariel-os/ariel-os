@@ -3,11 +3,22 @@ use core::task::{RawWaker, RawWakerVTable, Waker};
 use critical_section::CriticalSection;
 use embassy_time::Duration;
 
-use crate::{SCHEDULER, ThreadId, ThreadState, thread_flags::ThreadFlags};
+use crate::{SCHEDULER, Scheduler, ThreadId, ThreadState, thread_flags::ThreadFlags};
 
 use ariel_os_log::trace;
 
 const THREAD_FLAG_TIMEOUT: ThreadFlags = 2; // TODO: find more appropriate value
+
+fn wake_expired_thread(scheduler: &mut Scheduler, thread_id: ThreadId) {
+    scheduler.threads[usize::from(thread_id)].deadline = None;
+    if !scheduler.is_valid_tid(thread_id) {
+        return;
+    }
+    scheduler.flag_set(thread_id, THREAD_FLAG_TIMEOUT);
+    if scheduler.get_state(thread_id) != Some(ThreadState::Running) {
+        scheduler.set_state(thread_id, ThreadState::Running);
+    }
+}
 
 fn wake(ptr: *const ()) {
     #[expect(clippy::cast_possible_truncation)]
@@ -20,14 +31,7 @@ fn wake(ptr: *const ()) {
                     "timer for {:?} expired, triggering thread (deadline={:?}, now={:?})",
                     thread_id, deadline, now
                 );
-                scheduler.threads[usize::from(thread_id)].deadline = None;
-                scheduler.flag_set(thread_id, THREAD_FLAG_TIMEOUT);
-                match scheduler.get_state(thread_id) {
-                    Some(ThreadState::Running) => {}
-                    _ => {
-                        scheduler.set_state(thread_id, ThreadState::Running);
-                    }
-                }
+                wake_expired_thread(&mut scheduler, thread_id);
             } else {
                 trace!(
                     "timer for {:?} not due yet (deadline={:?}, now={:?})",
@@ -212,9 +216,84 @@ pub fn sleep(duration: Duration) {
 /// Put the current thread to sleep until the given deadline.
 pub fn sleep_until(deadline: embassy_time::Instant) {
     let deadline = deadline.as_ticks();
-    critical_section::with(|cs: CriticalSection<'_>| {
+    let parked = critical_section::with(|cs: CriticalSection<'_>| {
         if set_deadline(cs, deadline) {
             crate::park();
+            true
+        } else {
+            false
         }
     });
+    if parked {
+        critical_section::with(|cs| {
+            clear_deadline(cs);
+        });
+    }
+}
+
+#[cfg(all(test, feature = "single-core"))]
+mod tests {
+    use super::*;
+    use crate::RunqueueId;
+
+    #[test]
+    fn wake_expired_thread_skips_invalid_and_running_and_wakes_parked() {
+        let mut scheduler = Scheduler::new();
+        let invalid_tid = ThreadId::new(0);
+        let running_tid = ThreadId::new(1);
+        let parked_tid = ThreadId::new(2);
+        let prio = RunqueueId::new(1);
+
+        // Invalid thread with a stale deadline: deadline is cleared, but neither
+        // flags nor state are modified and the thread is not added to the runqueue.
+        {
+            let invalid = scheduler.get_unchecked_mut(invalid_tid);
+            invalid.tid = invalid_tid;
+            invalid.prio = prio;
+            invalid.state = ThreadState::Invalid;
+            invalid.deadline = Some(42);
+        }
+        wake_expired_thread(&mut scheduler, invalid_tid);
+        assert_eq!(scheduler.get_unchecked(invalid_tid).deadline, None);
+        assert_eq!(scheduler.get_unchecked(invalid_tid).flags, 0);
+        assert_eq!(scheduler.get_state(invalid_tid), None);
+        assert_eq!(scheduler.runqueue.peek_head(prio), None);
+
+        // Already-running thread: deadline is cleared and timeout flag is set,
+        // without re-enqueuing or triggering `schedule()`.
+        {
+            let running = scheduler.get_unchecked_mut(running_tid);
+            running.tid = running_tid;
+            running.prio = prio;
+            running.state = ThreadState::Running;
+            running.deadline = Some(42);
+        }
+        scheduler.current_thread = Some(running_tid);
+        wake_expired_thread(&mut scheduler, running_tid);
+        assert_eq!(scheduler.get_unchecked(running_tid).deadline, None);
+        assert_eq!(
+            scheduler.get_unchecked(running_tid).flags & THREAD_FLAG_TIMEOUT,
+            THREAD_FLAG_TIMEOUT
+        );
+        assert_eq!(scheduler.get_state(running_tid), Some(ThreadState::Running));
+        assert_eq!(scheduler.runqueue.peek_head(prio), None);
+
+        // Parked thread with equal priority: deadline is cleared, timeout flag
+        // is set, state becomes `Running`, and the thread is enqueued.
+        {
+            let parked = scheduler.get_unchecked_mut(parked_tid);
+            parked.tid = parked_tid;
+            parked.prio = prio;
+            parked.state = ThreadState::Parked;
+            parked.deadline = Some(42);
+        }
+        wake_expired_thread(&mut scheduler, parked_tid);
+        assert_eq!(scheduler.get_unchecked(parked_tid).deadline, None);
+        assert_eq!(
+            scheduler.get_unchecked(parked_tid).flags & THREAD_FLAG_TIMEOUT,
+            THREAD_FLAG_TIMEOUT
+        );
+        assert_eq!(scheduler.get_state(parked_tid), Some(ThreadState::Running));
+        assert_eq!(scheduler.runqueue.peek_head(prio), Some(parked_tid));
+    }
 }
