@@ -525,7 +525,7 @@ version = "0.7.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.embassy-embedded-hal]]
-version = "0.6.0@git:35b4b7a7f612c4d9bfe13c595d52172a5f8b9bbb"
+version = "0.6.0@git:134db49e0c5ff4c8caa8ae1ced8817f2506ce353"
 criteria = "safe-to-deploy"
 
 [[exemptions.embassy-executor]]

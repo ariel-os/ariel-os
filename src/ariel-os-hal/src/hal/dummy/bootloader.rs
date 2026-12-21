@@ -1,21 +1,33 @@
 #![allow(missing_docs)]
 
+use core::cell::RefCell;
+
 use ariel_os_embassy_common::bootloader::{BootLoaderBackend, BootLoaderStorage, FlashConfig};
+use embassy_sync::blocking_mutex::{Mutex, raw::CriticalSectionRawMutex};
 use embedded_storage::nor_flash::{self, NorFlash, ReadNorFlash};
 
-use crate::hal::OptionalPeripherals;
+use crate::hal::nvm::Nvm;
 
-pub fn init(peripherals: &mut OptionalPeripherals) {}
+pub struct HalBootLoaderBackend<'n> {
+    nvm: Mutex<CriticalSectionRawMutex, RefCell<Nvm<'n>>>,
+}
 
-pub struct HalBootLoaderBackend;
+impl<'n> HalBootLoaderBackend<'n> {
+    #[must_use]
+    pub fn new(nvm: Nvm<'n>) -> Self {
+        Self {
+            nvm: Mutex::new(RefCell::new(nvm)),
+        }
+    }
+}
 
 #[allow(unsafe_code)]
-impl BootLoaderBackend for HalBootLoaderBackend {
-    type ACTIVE = DummyFlash;
-    type DFU = DummyFlash;
-    type STATE = DummyFlash;
+impl<'n> BootLoaderBackend for HalBootLoaderBackend<'n> {
+    type ACTIVE = Nvm<'n>;
+    type DFU = Nvm<'n>;
+    type STATE = Nvm<'n>;
 
-    fn storage_config<'a>() -> BootLoaderStorage<'a, Self::ACTIVE, Self::DFU, Self::STATE> {
+    fn storage_config(&self) -> BootLoaderStorage<'_, Self::ACTIVE, Self::DFU, Self::STATE> {
         unimplemented!()
     }
     fn enable_watchdog() {

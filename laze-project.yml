@@ -1379,6 +1379,13 @@ modules:
       global:
         FEATURES:
           - ariel-os/ariel-os-bootloader-application
+    tasks:
+      create-update-payload:
+        help: create a binary payload suitable for device update (using `llvm-objcopy`)
+        cmd:
+          - llvm-objcopy -O binary ${out} ${out}.bin $@
+          - 'echo IMAGE PATH: ${out}.bin'
+
   # Provides esp bootloader based device update.
   - name: device-update-esp-bootloader
     help: private
@@ -1393,6 +1400,13 @@ modules:
           - "16384"
         FEATURES:
           - ariel-os/esp-device-update
+
+    tasks:
+      create-update-payload:
+        help: create a binary payload suitable for device update (using `espflash`)
+        cmd:
+          - espflash save-image --chip ${PROBE_RS_CHIP} ${out} ${out}.bin $@
+          - 'echo IMAGE PATH: ${out}.bin'
 
   - name: emit-stack-sizes
     conflicts:
