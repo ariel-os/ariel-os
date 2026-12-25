@@ -10,7 +10,7 @@ use ariel_os_sensors::{
 };
 use ariel_os_sensors_utils::AtomicState;
 
-use ariel_os_log::debug;
+use ariel_os_log::{debug, error};
 
 use embassy_sync::{
     blocking_mutex::raw::CriticalSectionRawMutex, mutex::Mutex, once_lock::OnceLock, signal::Signal,
@@ -226,6 +226,17 @@ impl<I2C: I2c + Send> Aht20<I2C> {
         // This can't overflow because there are 11 bits of extra space and x2000 < x2048 = << 11.
         let temp = ((temperature * 200 * 10) >> 20) - 500;
 
+        // The working scope of the sensor is between -40 °C and + 85 °C.
+        // See Table 3 of the Datasheet.
+        // Note: Tested on the rust playground that this correctly formats negative numbers.
+        if !(-400..=850).contains(&temp) {
+            error!(
+                "[AHT20] Measured a temperature that is outside of the sensors' working scope : {}.{} °C",
+                temp / 10,
+                i32::abs(temp % 10)
+            );
+        }
+
         let h_accuracy = crate::h_accuracy(humi);
         let sample_humi = Sample::new(humi, h_accuracy);
 
@@ -280,7 +291,11 @@ impl<I2C: Send> Sensor for Aht20<I2C> {
     }
 
     fn categories(&self) -> &'static [Category] {
-        &[Category::RelativeHumidityTemperature]
+        &[
+            Category::RelativeHumidity,
+            Category::RelativeHumidityTemperature,
+            Category::Temperature,
+        ]
     }
 
     fn reading_channels(&self) -> ReadingChannels {
@@ -375,6 +390,10 @@ mod tests {
                                     0b0110_1100_1011_1100_0011, // 445379 -> 42
                                     0b0110_1010_1001_0000_0010, // 436482 -> 332
                                 ),
+                                2 => (
+                                    0, // 0 -> 0
+                                    0, // 0 -> -500 (out of working range)
+                                ),
                                 _ => panic!("too many readings"),
                             };
                             // Status byte
@@ -393,7 +412,7 @@ mod tests {
                             // Temperature bits 8..
                             rbuf[5] = (samples.1 % (1 << 8)) as u8;
                             // CRC
-                            rbuf[5] = calculate_crc(&rbuf[..5]);
+                            rbuf[6] = calculate_crc(&rbuf[..6]);
                             self.reading_count += 1;
                             self.reading_status = false;
                         }
@@ -480,6 +499,19 @@ mod tests {
                         scaling: -1,
                     }
                 );
+
+                AHT20.trigger_measurement().unwrap();
+
+                let reading = AHT20.wait_for_reading().await.unwrap();
+                let [(_rh_channel, rh_sample), (_t_channel, t_sample)] =
+                    reading.samples().collect::<Vec<(ReadingChannel, Sample)>>()[0..2]
+                else {
+                    unreachable!()
+                };
+
+                assert_eq!(rh_sample.value(), Ok(0));
+                assert_eq!(t_sample.value(), Ok(-500));
+                assert_eq!(t_sample.metadata(), SampleMetadata::UnknownAccuracy);
             })
             .await;
         });

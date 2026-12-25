@@ -14,13 +14,14 @@ ariel-os-utils = { workspace = true }
 critical-section = { workspace = true }
 defmt = { workspace = true, optional = true }
 embassy-embedded-hal = { workspace = true, optional = true }
-embassy-net-driver-channel = { version = "0.3.2", default-features = false, optional = true }
+embassy-net-driver-channel = { workspace = true, default-features = false, optional = true }
 embassy-rp = { workspace = true, default-features = false, features = [
   "optfield",
   "rt",
   "unstable-pac",
   # "unstable-traits",
 ] }
+embassy-sync = { workspace = true, optional = true }
 embedded-hal-async = { workspace = true }
 embedded-io-async = { workspace = true, optional = true }
 paste = { workspace = true }
@@ -28,9 +29,13 @@ portable-atomic = { workspace = true }
 static_cell = { workspace = true, optional = true }
 
 # rpi-pico-w cyw43
-cyw43 = { version = "0.5.0", features = ["firmware-logs"], optional = true }
-cyw43-firmware = { version = "0.1.0", optional = true }
-cyw43-pio = { version = "0.8.0", optional = true }
+cyw43 = { version = "0.7.0", features = ["firmware-logs"], optional = true }
+
+# https://github.com/KizzyCode/cyw43-firmware-rust/pull/1
+cyw43-firmware = { git = "https://github.com/kdimonych/cyw43-firmware-rust/", rev = "06bb42531c0445043b3005745afcdce9de8730f4", features = [
+  "nvram",
+], optional = true }
+cyw43-pio = { version = "0.10.0", optional = true }
 
 # BLE dependencies
 bt-hci = { workspace = true, optional = true }
@@ -78,8 +83,8 @@ time = ["embassy-rp/time-driver"]
 ## Enables UART support.
 uart = ["dep:embedded-io-async", "ariel-os-embassy-common/uart"]
 
-## Enables storage support.
-storage = []
+## Enables NVM support.
+nvm-driver = ["dep:embassy-sync"]
 
 ## Enables USB support.
 usb = []
@@ -110,6 +115,11 @@ wifi-cyw43 = ["_cyw43", "cyw43-firmware?/wifi", "wifi"]
 
 ## Enables the interrupt executor.
 executor-interrupt = ["embassy-executor/executor-interrupt"]
+
+## Access to bootloader backend.
+bootloader = ["dep:embassy-sync", "ariel-os-embassy-common/bootloader"]
+
+bootloader-application = ["embassy-rp/boot2-none"]
 
 _test = ["embassy-rp/rp2040", "external-interrupts", "i2c", "spi"]
 

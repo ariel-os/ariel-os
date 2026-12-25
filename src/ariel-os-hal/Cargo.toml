@@ -44,6 +44,8 @@ ariel-os-embassy-common = { workspace = true }
 bt-hci = { workspace = true, optional = true }
 embedded-io = { workspace = true, optional = true }
 
+embedded-storage = { workspace = true, optional = true }
+
 [features]
 external-interrupts = [
   "ariel-os-embassy-common/external-interrupts",
@@ -127,11 +129,13 @@ hwrng = [
   "ariel-os-stm32/hwrng",
 ]
 
-storage = [
-  #"ariel-os-esp/storage",
-  "ariel-os-nrf/storage",
-  "ariel-os-rp/storage",
-  "ariel-os-stm32/storage",
+nvm-driver = [
+  "dep:embassy-sync",
+
+  #"ariel-os-esp/nvm-driver",
+  "ariel-os-nrf/nvm-driver",
+  "ariel-os-rp/nvm-driver",
+  "ariel-os-stm32/nvm-driver",
 ]
 
 threading = [
@@ -166,9 +170,19 @@ defmt = [
   "ariel-os-stm32/defmt",
   "embedded-hal-async/defmt-03",
   "embedded-hal/defmt-03",
-  "embedded-io?/defmt-03",
+  "embedded-io?/defmt",
 ]
 log = ["ariel-os-esp/log"]
+
+bootloader = [
+  "dep:embedded-storage",
+  "ariel-os-embassy-common/bootloader",
+  "ariel-os-nrf/bootloader",
+  "ariel-os-rp/bootloader",
+  "ariel-os-stm32/bootloader",
+]
+
+bootloader-application = ["ariel-os-rp/bootloader-application"]
 
 rcc-config-override = ["ariel-os-stm32/rcc-config-override"]
 

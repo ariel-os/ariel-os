@@ -1,12 +1,20 @@
-version: 0.4.1
+version: 0.5.0
 targets:
   bbc-microbit-v1:
     chip: nrf51822-xxaa
     buttons:
       # button0
       - pin: P0_17
+        resistor: pullup
+        active: low
+        aliases:
+          - BTN_A # Name on the schematic
       # button1
       - pin: P0_26
+        resistor: pullup
+        active: low
+        aliases:
+          - BTN_B # Name on the schematic
     # TODO: support for the TWI peripheral needs to be added to Ariel OS first.
     # i2c:
     #   - sda_pin: P0_30
@@ -15,3 +23,9 @@ targets:
     #       # TODO: not currently supported by Embassy/Ariel OS.
     #       # - TWI0
     #       # - TWI1
+    # TODO: support for the UART peripheral needs to be added to Ariel OS first.
+    # uarts:
+    #   - rx_pin: P0_25 # TGT_RX
+    #     tx_pin: P0_24 # TGT_TX
+    #     possible_peripherals: [UART0]
+    #     host_facing: true

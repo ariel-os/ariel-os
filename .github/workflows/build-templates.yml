@@ -44,7 +44,7 @@ jobs:
           espup install
 
       - name: Install cargo-generate
-        uses: taiki-e/install-action@1168f6810a3cb30a3514bf5756a3b7f0422c6df8 # v2
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2
         with:
           tool: cargo-generate
 
@@ -62,6 +62,11 @@ jobs:
 
       - name: use laze to install toolchains
         run: cd ariel-os-hello && laze build install-toolchain
+
+      # TODO: remove this step after the next Ariel OS release.
+      - name: install the 1.98 Xtensa toolchain
+        run: |
+          espup update --toolchain-version 1.98 --targets=esp32,esp32s2,esp32s3
 
       - name: "Show installed versions"
         run: |

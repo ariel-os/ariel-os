@@ -47,7 +47,8 @@ contexts:
         - >-
           OPENOCD_ARGS="${OPENOCD_ARGS}"
           SCRIPTS=${SCRIPTS}
-          CONFIG_BOARD=${builder}
+          CONFIG_APPLICATION="${app}"
+          CONFIG_BOARD="${builder}"
           CARGO_BUILD_TARGET=${RUSTC_TARGET}
           ${CARGO_TARGET_PREFIX}_RUNNER=${CARGO_RUNNER}
           ${CARGO_TARGET_PREFIX}_RUSTFLAGS="${RUSTFLAGS}"
@@ -57,6 +58,7 @@ contexts:
           CHIP_NVM_SIZE_BYTES=${CHIP_NVM_SIZE_BYTES}
           CHIP_NVM_START_ADDRESS=${CHIP_NVM_START_ADDRESS}
           CHIP_NVM_PAGE_SIZE_BYTES=${CHIP_NVM_PAGE_SIZE_BYTES}
+          BOOTLOADER_SECTION_SIZE_PAGES=${BOOTLOADER_SECTION_SIZE_PAGES}
           CHIP_EXTRA_SECTIONS=${CHIP_EXTRA_SECTIONS}
           CHIP_RAM_START_ADDRESS=${CHIP_RAM_START_ADDRESS}
           CHIP_RAM_SIZE_BYTES=${CHIP_RAM_SIZE_BYTES}
@@ -106,6 +108,8 @@ contexts:
       # this prefixes `--protocol=` to `PROBE_RS_PROTOCOL`
       PROBE_RS_PROTOCOL:
         start: --protocol=
+      PROBE_RS_ARGS:
+        joiner: " "
 
       # Executor / ISR stacksize and heapsize helpers
       executor_stacksize_required:
@@ -135,7 +139,7 @@ contexts:
           - ${CARGO_PRESHELL} ${CARGO_ENV} $@
 
       cargo:
-        workdir: ${relpath}
+        workdir: ${appdir}
         cmd:
           - ${CARGO_PRESHELL} ${CARGO_ENV} ${CARGO} ${CARGO_TOOLCHAIN} ${CARGO_ARGS} $@
         build: false
@@ -223,6 +227,7 @@ contexts:
       CHIP_NVM_PAGE_SIZE_BYTES: "4096"
       CHIP_NVM_START_ADDRESS: "0x0"
       CHIP_RAM_START_ADDRESS: "0x20000000"
+      BOOTLOADER_SECTION_SIZE_PAGES: "4"
 
   - name: nrf51
     parent: nrf
@@ -232,6 +237,7 @@ contexts:
       - has_hwrng
     env:
       CHIP_NVM_PAGE_SIZE_BYTES: "1024"
+      BOOTLOADER_SECTION_SIZE_PAGES: "5"
 
   - name: nrf51822-xxaa
     parent: nrf51
@@ -262,6 +268,7 @@ contexts:
     env:
       PROBE_RS_CHIP: nrf52832_xxAA
       CHIP_NVM_PAGE_SIZE_BYTES: "512"
+      BOOTLOADER_SECTION_SIZE_PAGES: "14" # Strict minimum, without logging.
       CHIP_NVM_SIZE_BYTES: "$(256 * 1024)"
       CHIP_RAM_SIZE_BYTES: "$(64*1024)"
 
@@ -332,6 +339,7 @@ contexts:
       - cortex-m33f
     provides:
       - has_hwrng
+      - has_ble_nrf
     env:
       PROBE_RS_CHIP: nrf54l15
       CHIP_NVM_SIZE_BYTES: "$(1524 * 1024)"
@@ -379,12 +387,13 @@ contexts:
       - sw/benchmark
     env:
       CHIP_RAM_START_ADDRESS: "0x20000000"
+      BOOTLOADER_SECTION_SIZE_PAGES: "4"
 
   - name: rp2040
     parent: rp
     selects:
       # This module must stay before `cortex-m0-plus` to keep correct linker settings order.
-      - rp-link-arg
+      - ?rp2040-boot2
       - cortex-m0-plus
     provides:
       - has_device_identity # Currently requires a Winbond memory chip to be used.
@@ -403,9 +412,6 @@ contexts:
       CHIP_EXTRA_SECTIONS:
         - "SRAM4:0x20040000:4096"
         - "SRAM5:0x20041000:4096"
-      CHIP_MEMORY_SECTION_RESERVE_BYTES:
-        # The rp2040 stage2 bootloader needs this.
-        - "FLASH:BOOT2:256"
       PROBE_RS_CHIP: RP2040
       CARGO_RUNNER:
         - ${SCRIPTS}/debug-openocd.sh
@@ -427,6 +433,7 @@ contexts:
     env:
       CHIP_NVM_START_ADDRESS: "0x10000000"
       CHIP_NVM_PAGE_SIZE_BYTES: "4096"
+      CHIP_NVM_SIZE_BYTES: $(2048 * 1024)
       # Regular RAM (512KiB) consists of 8 banks, SRAM0-SRAM7, with a striped
       # mapping. This is usually good for performance, as it distributes load
       # on those banks evenly.
@@ -460,9 +467,17 @@ contexts:
       - has_hwrng
     env:
       esp_wifi_heapsize_required: $(72*1024)
+      ESP_PARTITION_FILE: ${relroot}/${build-dir}/bin/${builder}/cargo/${RUSTC_TARGET}/${PROFILE_DIR}/${app}-partitions.csv
+      PROBE_RS_ARGS:
+        - --idf-partition-table ${ESP_PARTITION_FILE}
       RUSTFLAGS:
         # linkall first
         - -Clink-arg=-Tlinkall.x
+      # Setting a default here, all currently supported esp have >=2048KiB flash.
+      # MCU contexts or boards override this.
+      CHIP_NVM_SIZE_BYTES: "$(2048 * 1024)"
+      CHIP_NVM_START_ADDRESS: "0x0"
+      CHIP_NVM_PAGE_SIZE_BYTES: "4096"
 
   - name: esp32
     parent: esp
@@ -483,12 +498,18 @@ contexts:
 
   - name: esp32-wroom-32d
     parent: esp32
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp32-wroom-32u
     parent: esp32
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp-wroom-32
     parent: esp32
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp32-c3-mini-1
     parent: esp32c3fx4
@@ -511,6 +532,8 @@ contexts:
 
   - name: esp32c3fx4
     parent: esp32c3
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp32c6
     parent: esp
@@ -530,9 +553,13 @@ contexts:
 
   - name: esp32c6fx4
     parent: esp32c6
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp32-c6-wroom-1
     parent: esp32c6
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp32c2
     parent: esp
@@ -554,6 +581,8 @@ contexts:
 
   - name: esp8684h4
     parent: esp32c2
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp8684-wroom-02c-h2
     parent: esp8684h2
@@ -581,6 +610,8 @@ contexts:
 
   - name: esp32h2fh4s
     parent: esp32h2
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp32-h2-mini-1-h2s
     parent: esp32h2fh2s
@@ -588,12 +619,105 @@ contexts:
   - name: esp32-h2-mini-1-h4s
     parent: esp32h2fh4s
 
+  - name: esp32c5
+    parent: esp
+    selects:
+      - riscv
+    provides:
+      - has_ble_esp
+      - has_wifi_esp
+      - has_usb_cdc_acm
+      - sw/benchmark
+    provides_unique: [c-function-abort]
+    env:
+      RUSTC_TARGET: riscv32imac-unknown-none-elf
+      PROBE_RS_CHIP: esp32c5
+      PROBE_RS_PROTOCOL: jtag
+      CARGO_TARGET_PREFIX: CARGO_TARGET_RISCV32IMAC_UNKNOWN_NONE_ELF
+
+  - name: esp32c5hrx
+    parent: esp32c5
+
+  - name: esp32c5hf4
+    parent: esp32c5
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
+
+  - name: esp32c5nf8rxla
+    parent: esp32c5
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(8192 * 1024)"
+
+  - name: esp32-c5-wroom-1-n4
+    parent: esp32c5hf4
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
+
+  - name: esp32-c5-wroom-1-n4rx
+    parent: esp32c5hrx
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
+
+  - name: esp32-c5-wroom-1-n8rx
+    parent: esp32c5hrx
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(8192 * 1024)"
+
+  - name: esp32-c5-wroom-1-n16rx
+    parent: esp32c5hrx
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(16384 * 1024)"
+
+  - name: esp32-c5-wroom-1-n32rx
+    parent: esp32c5hrx
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(32768 * 1024)"
+
+  - name: esp32c61
+    parent: esp
+    selects:
+      - riscv
+    provides:
+      - has_ble_esp
+      - has_wifi_esp
+      - has_usb_cdc_acm
+      - sw/benchmark
+    provides_unique: [c-function-abort]
+    env:
+      RUSTC_TARGET: riscv32imac-unknown-none-elf
+      PROBE_RS_CHIP: esp32c61
+      PROBE_RS_PROTOCOL: jtag
+      CARGO_TARGET_PREFIX: CARGO_TARGET_RISCV32IMAC_UNKNOWN_NONE_ELF
+
+  - name: esp32c61hrx
+    parent: esp32c61
+
+  - name: esp32c61hf4
+    parent: esp32c61
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
+
+  - name: esp32c61nf8rxla
+    parent: esp32c61
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(8192 * 1024)"
+
+  - name: esp32-c61-wroom-1-n8rx
+    parent: esp32c61hrx
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(8192 * 1024)"
+
+  - name: esp32-c61-wroom-1-h16rx
+    parent: esp32c61hrx
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(16384 * 1024)"
+
   - name: esp32s2
     parent: esp
     selects:
       - xtensa
-      - has_wifi_esp
     provides:
+      - has_wifi_esp
       - sw/benchmark
     provides_unique: [c-function-abort]
     env:
@@ -612,12 +736,18 @@ contexts:
 
   - name: esp32s2fx4
     parent: esp32s2
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp32s2fx4r2
     parent: esp32s2
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp32-s2-solo-2
     parent: esp32s2
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp32s3
     parent: esp
@@ -643,15 +773,21 @@ contexts:
 
   - name: esp32s3fx4r2
     parent: esp32s3
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: esp32s3fx8
     parent: esp32s3
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(8192 * 1024)"
 
   - name: esp32s3r8
     parent: esp32s3
 
   - name: esp32-s3-wroom-1
     parent: esp32s3
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(4096 * 1024)"
 
   - name: native-chip
     # This intermediary context is necessary so we can generate the native "board"
@@ -690,6 +826,7 @@ contexts:
       OPENOCD_ARGS: foo
       CHIP_NVM_START_ADDRESS: "0x08000000"
       CHIP_RAM_START_ADDRESS: "0x20000000"
+      BOOTLOADER_SECTION_SIZE_PAGES: "4"
     tasks:
       flash-dfuse:
         cmd:
@@ -779,6 +916,7 @@ contexts:
       CHIP_NVM_PAGE_SIZE_BYTES: "2048"
       CHIP_NVM_SIZE_BYTES: $(128 * 1024)
       CHIP_RAM_SIZE_BYTES: $(32 * 1024)
+      BOOTLOADER_SECTION_SIZE_PAGES: "5"
 
   - name: stm32f767zi
     parent: stm32
@@ -829,6 +967,21 @@ contexts:
       CHIP_RAM_SIZE_BYTES: $(512 * 1024)
       CHIP_RAM_START_ADDRESS: "0x24000000"
 
+  - name: stm32h7r7l8
+    parent: stm32
+    selects:
+      - cortex-m7f
+    provides:
+      - has_hwrng
+    env:
+      PROBE_RS_CHIP: STM32H7R7L8
+      RUSTFLAGS:
+        - --cfg capability=\"hw/stm32-rng\"
+      CHIP_NVM_PAGE_SIZE_BYTES: "8192"
+      CHIP_NVM_SIZE_BYTES: $(64 * 1024)
+      CHIP_RAM_START_ADDRESS: "0x24000000"
+      CHIP_RAM_SIZE_BYTES: $(456 * 1024)
+
   - name: stm32l072cz
     parent: stm32
     selects:
@@ -862,6 +1015,7 @@ contexts:
       CHIP_NVM_PAGE_SIZE_BYTES: "2048"
       CHIP_NVM_SIZE_BYTES: $(1024 * 1024)
       CHIP_RAM_SIZE_BYTES: $(96 * 1024)
+      BOOTLOADER_SECTION_SIZE_PAGES: "5"
 
   - name: stm32u073kc
     parent: stm32
@@ -879,6 +1033,7 @@ contexts:
       CHIP_NVM_PAGE_SIZE_BYTES: "2048"
       CHIP_NVM_SIZE_BYTES: $(256 * 1024)
       CHIP_RAM_SIZE_BYTES: $(40 * 1024)
+      BOOTLOADER_SECTION_SIZE_PAGES: "5"
 
   - name: stm32u083mc
     parent: stm32
@@ -896,6 +1051,7 @@ contexts:
       CHIP_NVM_PAGE_SIZE_BYTES: "2048"
       CHIP_NVM_SIZE_BYTES: $(256 * 1024)
       CHIP_RAM_SIZE_BYTES: $(40 * 1024)
+      BOOTLOADER_SECTION_SIZE_PAGES: "5"
 
   - name: stm32u585ai
     parent: stm32
@@ -974,6 +1130,7 @@ contexts:
       CHIP_NVM_PAGE_SIZE_BYTES: "2048"
       CHIP_NVM_SIZE_BYTES: $(256 * 1024)
       CHIP_RAM_SIZE_BYTES: $(64 * 1024)
+      BOOTLOADER_SECTION_SIZE_PAGES: "5"
 
 modules:
   - name: thumbv6m-none-eabi
@@ -1156,12 +1313,21 @@ modules:
           - -Clink-arg=-Tlinkme-region-alias.x
           - -Clink-arg=-Tlinkme.x
 
-  - name: rp-link-arg
-    help: helper module that ensures link-rp.x is added behind cortex-m ld scripts
+  # First 256 bytes of the flash are dedicated to boot2, populated by embassy-rp.
+  - name: rp2040-boot2
+    context:
+      - rp2040
+    conflicts:
+      - device-update-ariel-os-bootloader
     env:
       global:
         RUSTFLAGS:
+          # This linker script is only needed when BOOT2 is needed.
+          # This needs to be put before the cortex-m linker scripts.
           - "-Clink-arg=-Tlink-rp.x"
+        CHIP_MEMORY_SECTION_RESERVE_BYTES:
+          # The rp2040 stage2 bootloader needs this.
+          - "FLASH:BOOT2:256"
 
   ## System functionality modules
   - name: alloc
@@ -1193,6 +1359,41 @@ modules:
           - CC="${CC}"
           - CFLAGS="${CFLAGS}"
 
+  - name: device-update
+    help: Enables device updates & bootloader support.
+    context:
+      - ariel-os
+    selects:
+      - device-update-impl
+
+  # Provides ariel-os-boot / embassy-boot based device update.
+  - name: device-update-ariel-os-bootloader
+    help: private
+    provides_unique:
+      - device-update-impl
+    context:
+      - nrf
+      - stm32
+      - rp
+    env:
+      global:
+        FEATURES:
+          - ariel-os/ariel-os-bootloader-application
+  # Provides esp bootloader based device update.
+  - name: device-update-esp-bootloader
+    help: private
+    provides_unique:
+      - device-update-impl
+    context:
+      - esp
+    env:
+      global:
+        executor_stacksize_required:
+          # Needs space for the partition table buffer (almost 1 page) and the chunk writing buffer.
+          - "16384"
+        FEATURES:
+          - ariel-os/esp-device-update
+
   - name: emit-stack-sizes
     conflicts:
       - stable
@@ -1204,6 +1405,10 @@ modules:
 
   - name: ram-tiny
     help: This module marks boards with very little RAM (currently, <=16KiB)
+    # Note that this does *not* select ram-small, so that configuration can act
+    # on being precisely in that class rather than this-or-bigger.
+    # Consequently, this needs to be conflicted on manually by everything that
+    # also conflicts with ram-small.
     conflicts:
       # disabling alloc until we have a usable use case
       - alloc
@@ -1242,7 +1447,7 @@ modules:
     env:
       global:
         # this pins our nightly version
-        CARGO_TOOLCHAIN: +nightly-2026-10-14
+        CARGO_TOOLCHAIN: +nightly-2026-11-18
         RUSTFLAGS:
           - --cfg nightly
 
@@ -1334,12 +1539,18 @@ modules:
       - flashing-tool
     env:
       global:
-        CARGO_RUNNER: '"espflash flash --monitor"'
+        CARGO_RUNNER: '"espflash flash --monitor --partition-table ${ESP_PARTITION_FILE}"'
     tasks:
+      flash-erase-all:
+        help: Erases the entire non-volatile memory, including user data.
+        build: false
+        cmd:
+          - espflash erase-flash
+
       flash:
         help: flash the target using `espflash`
         cmd:
-          - espflash flash --after hard-reset ${out} $@
+          - espflash flash --partition-table ${ESP_PARTITION_FILE} --after hard-reset ${out} $@
 
       attach:
         help: attach `espflash` to a running target
@@ -1363,11 +1574,11 @@ modules:
 
     env:
       global:
-        CARGO_RUNNER: "'probe-rs run ${PROBE_RS_PROTOCOL} --chip ${PROBE_RS_CHIP} --preverify'"
+        CARGO_RUNNER: "'probe-rs run ${PROBE_RS_PROTOCOL} --chip ${PROBE_RS_CHIP} ${PROBE_RS_ARGS} --preverify'"
 
     tasks:
       flash-erase-all:
-        help: Erases the whole chip including user data. Unlocks it if locked.
+        help: Erases the entire non-volatile memory, including user data. Unlocks it if locked.
         build: false
         cmd:
           - probe-rs erase --chip ${PROBE_RS_CHIP} --allow-erase-all $@
@@ -1375,7 +1586,7 @@ modules:
       flash:
         help: Flashes the target using probe-rs
         cmd:
-          - probe-rs download --chip ${PROBE_RS_CHIP} ${out} $@
+          - probe-rs download --chip ${PROBE_RS_CHIP} ${PROBE_RS_ARGS} ${out} $@
           - probe-rs reset --chip ${PROBE_RS_CHIP}
 
       attach:
@@ -1575,6 +1786,10 @@ modules:
       global:
         FEATURES:
           - ariel-os/wifi-cyw43
+        executor_stacksize_required:
+          # This needs a bit more than tcp-echo/http-client defaults,
+          # which are ~18k (2048 + 16k) on rp.
+          - "24576"
 
   - name: has_wifi_cyw43
     selects:
@@ -1699,6 +1914,10 @@ modules:
       global:
         FEATURES:
           - ariel-os/ble-cyw43
+        executor_stacksize_required:
+          # This needs a bit more than ble-advertizer defaults,
+          # which are ~18k (2048 + 16k) on rp.
+          - "24576"
 
   - name: has_ble_cyw43
     selects:
@@ -1854,6 +2073,7 @@ modules:
       - c-function-abort
     conflicts:
       - ram-small
+      - ram-tiny
     env:
       global:
         FEATURES:
@@ -1938,6 +2158,15 @@ modules:
       global:
         FEATURES:
           - ariel-os/coap-server-config-demokeys
+
+  - name: coap-server-resource-identity
+    help: Configure the CoAP server to provide an `/id` resource.
+    selects:
+      - coap
+    env:
+      global:
+        FEATURES:
+          - ariel-os/coap-server-resource-identity
 
   - name: coap-client
     help: Support for CoAP client functionality.
@@ -2162,7 +2391,7 @@ modules:
   # Ordered by priority.
   # Currently the logging transports are mutually exclusive.
   - name: logging-transport-default
-    help: 'private: use `logging` instead'
+    help: "private: use `logging` instead"
     selects:
       - ?logging-over-stdout
       - ?logging-over-debug-channel
@@ -2260,9 +2489,12 @@ modules:
       - esp
       - nrf52840dk
       - nrf52dk
+      - qorvo-dwm3001cdk
       - rp2040
       - stm32u083c-dk
       - st-b-l072z-lrwan1
+      - st-b-l475e-iot01a
+      - st-nucleo-wb55
     selects:
       - context::esp:
           - esp-println
@@ -2281,6 +2513,7 @@ modules:
       - decawave-dwm1001-dev
       - nrf52840dk
       - nrf52dk
+      - qorvo-dwm3001cdk
       - rp2040
       - stm32u083c-dk
       - st-b-l072z-lrwan1
@@ -2292,7 +2525,7 @@ modules:
           - ariel-os/debug-uart
 
   - name: logging-facade-default
-    help: 'private: use `logging` instead'
+    help: "private: use `logging` instead"
     selects:
       - ?defmt
       - ?log
@@ -2421,7 +2654,7 @@ modules:
     env:
       global:
         # `cargo install embedded-test-std-runner`
-        CARGO_RUNNER: 'embedded-test-std-runner'
+        CARGO_RUNNER: "embedded-test-std-runner"
 
   # This helper module works around laze not supporting sth like "if context == foo then depend on bar".
   - name: esp-single-core
@@ -2501,7 +2734,6 @@ builders:
           - rustup ${CARGO_TOOLCHAIN} target add riscv32imc-unknown-none-elf
           - rustup ${CARGO_TOOLCHAIN} target add riscv32imac-unknown-none-elf
           - rustup ${CARGO_TOOLCHAIN} component add rust-src llvm-tools
-          - if command -v espup >/dev/null; then espup update --targets=esp32,esp32s2,esp32s3; fi
 
       update-book:
         build: false

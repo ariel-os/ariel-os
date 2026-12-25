@@ -17,6 +17,10 @@
 mod executor;
 
 #[doc(hidden)]
+#[cfg(feature = "bootloader")]
+pub mod bootloader;
+
+#[doc(hidden)]
 pub mod gpio;
 
 #[doc(hidden)]
@@ -42,8 +46,8 @@ pub mod identity;
 pub mod spi;
 
 #[doc(hidden)]
-#[cfg(feature = "storage")]
-pub mod storage;
+#[cfg(feature = "nvm-driver")]
+pub mod nvm;
 
 #[doc(hidden)]
 #[cfg(feature = "uart")]

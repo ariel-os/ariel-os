@@ -46,7 +46,7 @@ Ariel OS provides the [laze tasks][laze-tasks-book] listed in the following tab
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `run`             | Compiles, flashes, and runs an application. The [debug channel output](#debug-channel-transports) is printed in the terminal. |
 | `flash`           | Compiles and flashes an application, before rebooting the target.                                                             |
-| `flash-erase-all` | Erases the entire flash memory, including user data. Unlocks it if locked.                                                    |
+| `flash-erase-all` | Erases the entire non-volatile memory, including user data. Unlocks it if locked.                                             |
 | `reset`           | Reboots the target.                                                                                                           |
 
 > [!TIP]
@@ -87,6 +87,7 @@ Ariel OS provides the [laze tasks][laze-tasks-book] listed in the following tab
 | ----------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `run`             | ESP32 devices                      | Compiles, flashes, and runs an application. [Logs][logging-transports-book] (not the debug channel output) are printed in the terminal. Currently uses [`espflash`][espflah-cratesio].                                                           |
 | `flash`           | ESP32 devices                      | Compiles and flashes an application, before rebooting the target. Currently uses [`espflash`][espflah-cratesio].                                                                                                                                 |
+| `flash-erase-all` | ESP32 devices                      | Erases the entire non-volatile memory, including user data.                                                                                                                                                                                      |
 | `flash-dfuse`     | DfuSe devices, i.e., STM32 devices | Compiles and flashes an application via DfuSe, the non-standard ST protocol based on USB DFU, before rebooting the target. Requires bootloader support for DfuSe in the microcontroller, and [dfu-util][dfu-util-homepage] on the host.          |
 | `reset`           | ESP32 devices                      | Reboots the target. Currently uses [`espflash`][espflah-cratesio].                                                                                                                                                                               |
 

@@ -39,6 +39,7 @@ builders:
   parent: nrf52832
   provides:
   - has_buttons
+  - has_host_facing_uart
   - has_leds
 - name: dfrobot-firebeetle2-esp32-c6
   parent: esp32c6fx4
@@ -57,11 +58,21 @@ builders:
   parent: esp32-c3-mini-1
   provides:
   - has_usb_cdc_acm_port
+- name: espressif-esp32-c5-devkitc-1
+  parent: esp32-c5-wroom-1-n8rx
+  provides:
+  - has_buttons
+  - has_usb_cdc_acm_port
 - name: espressif-esp32-c6-devkitc-1
   parent: esp32-c6-wroom-1
   provides:
   - has_buttons
   - has_host_facing_uart
+  - has_usb_cdc_acm_port
+- name: espressif-esp32-c61-devkitc-1
+  parent: esp32-c61-wroom-1-n8rx
+  provides:
+  - has_buttons
   - has_usb_cdc_acm_port
 - name: espressif-esp32-devkitc
   parent: esp-wroom-32
@@ -96,7 +107,6 @@ builders:
 - name: heltec-wifi-lora-32-v3
   parent: esp32s3fx8
   provides:
-  - has_buttons
   - has_host_facing_uart
   - has_i2c_bus
   - has_leds
@@ -108,6 +118,7 @@ builders:
   parent: nrf52840
   provides:
   - has_buttons
+  - has_host_facing_uart
   - has_leds
 - name: makerdiary-nrf9151-connect-kit
   parent: nrf9151
@@ -146,16 +157,23 @@ builders:
   parent: nrf52832
   provides:
   - has_buttons
+  - has_host_facing_uart
   - has_leds
 - name: nrf5340dk-app
   parent: nrf5340-app
   provides:
   - has_buttons
+  - has_host_facing_uart
   - has_i2c_bus
   - has_leds
   - has_usb_device_port
 - name: nrf5340dk-net
   parent: nrf5340-net
+- name: nrf54l15-tag-app
+  parent: nrf54l15-app
+  provides:
+  - has_buttons
+  - has_leds
 - name: nrf54l15dk-app
   parent: nrf54l15-app
   provides:
@@ -172,10 +190,18 @@ builders:
   parent: nrf9160
   provides:
   - has_buttons
+  - has_host_facing_uart
   - has_i2c_bus
   - has_leds
+  - has_switches
 - name: particle-xenon
   parent: nrf52840
+  provides:
+  - has_buttons
+  - has_leds
+  - has_usb_device_port
+- name: qorvo-dwm3001cdk
+  parent: nrf52833
   provides:
   - has_buttons
   - has_leds
@@ -210,6 +236,15 @@ builders:
   - has_usb_device_port
   env:
     CHIP_NVM_SIZE_BYTES: $(4096 * 1024)
+- name: rt-thread-art-pi2
+  parent: stm32h7r7l8
+  provides:
+  - has_buttons
+  - has_leds
+  - has_swi
+  env:
+    CARGO_ENV:
+    - CONFIG_SWI=WWDG
 - name: seeedstudio-lora-e5-mini
   parent: stm32wle5jc
   provides:
@@ -228,6 +263,8 @@ builders:
   - has_leds
   - has_usb_cdc_acm_port
   - has_usb_device_port
+  env:
+    CHIP_NVM_SIZE_BYTES: $(8192 * 1024)
 - name: seeedstudio-xiao-esp32c6
   parent: esp32c6fx4
   provides:
@@ -431,6 +468,8 @@ builders:
   - has_ethernet_w5500
   - has_usb_cdc_acm_port
   - has_usb_device_port
+  env:
+    CHIP_NVM_SIZE_BYTES: $(16384 * 1024)
 - name: waveshare-esp32-s3-matrix
   parent: esp32s3fx4r2
   provides:

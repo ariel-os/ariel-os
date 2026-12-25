@@ -175,9 +175,9 @@ macro_rules! group_peripherals {
 /// Its argument is a comma-separated list of items that mostly go into repeated [`define_uart!`](crate::define_uart!) calls
 /// (which define a struct type); see there.
 ///
-/// In addition to that, type aliases are created for easier access; currently, that is only
-/// `HOST_FACING_UART` (an alias to the type of the host facing port, on boards with
-/// `has_host_facing_uart`).
+/// In addition to that, type aliases are created for easier access: `HOST_FACING_UART` (an alias
+/// to the type of the host facing port, on boards with `has_host_facing_uart`), and one for each
+/// name listed in the optional `aliases` field of an item.
 ///
 /// While usable for applications just as well (to set up custom UARTs), it is most useful in board
 /// descriptions, because in addition to the individual exposed UARTs, it can also provide extra
@@ -185,25 +185,28 @@ macro_rules! group_peripherals {
 #[cfg(feature = "uart")]
 #[macro_export]
 macro_rules! define_uarts {
-    ( $( { $($args:tt)+ } ),* $(,)? ) => {
+    // `host_facing` is captured as `tt` instead of `literal`, so that `_define_host_facing_uarts!`
+    // can still match it against `true`/`false`.
+    ( $( { name: $name:ident, device: $device:ident, tx: $tx:ident, rx: $rx:ident, host_facing: $host_facing:tt $(, aliases: [$($alias:ident,)*])? } ),* $(,)? ) => {
         $(
-            $crate::define_uart!{ $($args)+ }
+            $crate::define_uart!{ name: $name, device: $device, tx: $tx, rx: $rx, host_facing: $host_facing, aliases: [$($($alias,)*)?] }
         )*
 
         $crate::_define_host_facing_uarts!{
-            // Note that this does *not* create an outer separator; instead, the inner macro
-            // creates a trailing comma for each item.
-            $(
-                $crate::_uart_get_host_facing_names!{ $($args)+ }
-            ),*
+            // FIXME: `HOST_FACING_UART_2` can only be accessed by applications that have some prior
+            // knowledge of multiple UARTs being available, and, more importantly, have negotiated
+            // between their components which one takes which. Once any future mechanism enables
+            // that negotiation, these types will need to be advertised to this mechanism.
+            [HOST_FACING_UART HOST_FACING_UART_2]
+            $( $host_facing $name )*
         }
-    }
+    };
 }
 
 #[cfg(not(feature = "uart"))]
 #[macro_export]
 macro_rules! define_uarts {
-    ( $($_:tt)+ ) => {};
+    ( $($_:tt)* ) => {};
 }
 
 /// Creates a struct of the given `name`, containing all peripherals needed to set up a UART.
@@ -214,10 +217,12 @@ macro_rules! define_uarts {
 ///
 /// The struct also has a method `.build_with_config()` that can be used to initialize an Ariel OS uart
 /// instance.
+///
+/// For each name in the optional `aliases` field, a type alias to the struct is created.
 #[cfg(feature = "uart")]
 #[macro_export]
 macro_rules! define_uart {
-    ( name: $name:ident, device: $device:ident, tx: $tx:ident, rx: $rx:ident, host_facing: $_host_facing:literal ) => {
+    ( name: $name:ident, device: $device:ident, tx: $tx:ident, rx: $rx:ident, host_facing: $_host_facing:literal $(, aliases: [$($alias:ident,)*])? ) => {
         // Rather than define_peripherals!'ing here, we define our type manually, because we also
         // have to carry the device type, and that's not coming through TakePeripherals.
 
@@ -242,11 +247,14 @@ macro_rules! define_uart {
                 rx_buf: &'d mut [u8],
                 tx_buf: &'d mut [u8],
                 config: $crate::hal::uart::Config,
-            ) -> Result<$crate::hal::uart::Uart<'d>, ariel_os_embassy_common::uart::ConfigError>
-            {
+            ) -> Result<$crate::hal::uart::Uart<'d>, $crate::uart::ConfigError> {
                 $crate::hal::uart::$device::<'d>::new(self.rx, self.tx, rx_buf, tx_buf, config)
             }
         }
+
+        $($(
+            $crate::define_alias!{ $name = $alias }
+        )*)?
     };
 }
 
@@ -256,32 +264,23 @@ macro_rules! define_uart {
     ( $($_:tt)+ ) => {};
 }
 
+// Hands out the bracketed alias names, in order, to the UARTs marked `true`. UARTs left over once
+// the names run out get no alias.
 #[macro_export]
-macro_rules! _uart_get_host_facing_names {
-    ( name: $name:ident, device: $_device:ident, tx: $_tx:ident, rx: $_rx:ident, host_facing: true ) => {
-        $name
-    };
-    ( name: $_name:ident, device: $_device:ident, tx: $_tx:ident, rx: $_rx:ident, host_facing: false ) => {};
-}
-
-#[macro_export]
+#[doc(hidden)]
 macro_rules! _define_host_facing_uarts {
-    () => {};
-    ( $name:ty ) => {
-        pub type HOST_FACING_UART = $name;
+    // All UARTs processed.
+    ( [$($_aliases:ident)*] ) => {};
+    // Ran out of alias names; remaining UARTs get no alias.
+    ( [] $($_rest:tt)* ) => {};
+    // Skip the non-host-facing UART.
+    ( [$($aliases:ident)*] false $_name:ident $($rest:tt)* ) => {
+        $crate::_define_host_facing_uarts!{ [$($aliases)*] $($rest)* }
     };
-    ( $name:ty, $name2:ty $(, $($_:ty),+)? ) => {
-        pub type HOST_FACING_UART = $name;
-        // FIXME: This can only be accessed by application that have some prior knowledge of
-        // multiple UARTs being available, and, more importantly, has negotiated between its
-        // components which one takes which. Once any future mechanism enables that negotiation,
-        // these types will need to be advertised to this mechanism.
-        pub type HOST_FACING_UART_2 = $name2;
-    };
-    ( $name:ty, $name2:ty $(, $($_:ty),+)? ) => {
-        compile_error!(
-            "Larger numbers of host facing UARTs can be supported by expanding the `_define_host_facing_uarts` macro of ariel-os-hal to more cases."
-        );
+    // Assign the next free alias name to this host-facing UART.
+    ( [$alias:ident $($aliases:ident)*] true $name:ident $($rest:tt)* ) => {
+        $crate::define_alias!{ $name = $alias }
+        $crate::_define_host_facing_uarts!{ [$($aliases)*] $($rest)* }
     };
 }
 
@@ -346,6 +345,315 @@ macro_rules! define_i2c_alias {
     ($name:ident = $alias:ident) => {
         #[allow(nonstandard_style)]
         pub type $alias = $name;
+    };
+}
+
+/// Repeatedly calls [`define_spi_bus`] with each item of a comma separated list.
+#[cfg(feature = "spi")]
+#[macro_export]
+macro_rules! define_spi_buses {
+    ( $( { $($args:tt)+ } ),* $(,)? ) => {
+        $(
+            $crate::define_spi_bus!{ $($args)+ }
+        )*
+    }
+}
+
+#[cfg(not(feature = "spi"))]
+#[macro_export]
+macro_rules! define_spi_buses {
+    ( $($_:tt)+ ) => {};
+}
+
+/// Creates a struct of the given `name`, containing all the peripherals needed to set up an SPI bus.
+///
+/// This also aliases the generated struct.
+#[macro_export]
+macro_rules! define_spi_bus {
+    ( name: $name:ident, peripheral: $peripheral:ident, miso: $miso:ident, mosi: $mosi:ident, sck: $sck:ident, aliases: [$($alias:ident,)*] ) => {
+
+        #[allow(nonstandard_style)]
+        pub struct $name {
+            miso: $crate::__peripheral_ty!($miso),
+            mosi: $crate::__peripheral_ty!($mosi),
+            sck: $crate::__peripheral_ty!($sck),
+        }
+
+        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
+            fn take_peripherals(&mut self) -> $name {
+                $name {
+                    miso: self.$miso.take().unwrap(),
+                    mosi: self.$mosi.take().unwrap(),
+                    sck: self.$sck.take().unwrap(),
+                }
+            }
+        }
+
+        impl $name {
+            pub fn build_with_config(self, config: $crate::hal::spi::main::Config) -> $crate::hal::spi::main::Spi {
+                $crate::hal::spi::main::$peripheral::new(self.sck, self.miso, self.mosi, config)
+            }
+        }
+
+        $(
+            $crate::define_spi_alias!{$name = $alias}
+        )*
+
+    };
+}
+
+/// Aliases the sbd default name "Spi{n}" with sbd defined aliases.
+#[macro_export]
+macro_rules! define_spi_alias {
+    ($name:ident = $alias:ident) => {
+        #[allow(nonstandard_style)]
+        pub type $alias = $name;
+    };
+}
+
+/// Repeatedly calls [`define_switch`] with each item of a comma separated list.
+#[macro_export]
+macro_rules! define_switches {
+    ( $( { field_name: $fname:ident, type_name: $tname:ident, pins: [$(pin: $pin:ident, pull: $pull:ident, active: $active:ident,)+], aliases: [$($alias:ident,)*] } ),* $(,)? ) => {
+        $(
+            $crate::define_switch!{ name: $tname, pins:[$(pin: $pin, pull: $pull, active: $active,)+], aliases : [$($alias,)*] }
+        )*
+    };
+}
+
+/// Repeatedly calls [`define_button`] with each item of a comma separated list.
+#[macro_export]
+macro_rules! define_buttons {
+    ( $( { field_name: $fname:ident, type_name: $tname:ident, pin: $pin:ident, pull: $pull:ident, active: $active:ident, aliases: [$($alias:ident,)*] } ),* $(,)? ) => {
+        $(
+            $crate::define_button!{ name: $tname, pin: $pin, pull: $pull, active: $active, aliases : [$($alias,)*] }
+        )*
+
+        $crate::define_peripherals!(ButtonPeripherals{ $($fname: $pin,)*} );
+    };
+}
+
+/// Packages a pin and an activity [`Level`](crate::gpio::Level) into a button builder struct.
+///
+/// This creates a button builder struct named `$name` that can be specialized into
+/// a proper [`Button`](crate::hal::button::Button) or [`IntEnabledButton`](crate::hal::button::IntEnabledButton).
+/// The latter is only available if the `"external-interrupts"` feature is set.
+#[macro_export]
+macro_rules! define_button {
+    (name: $name:ident, pin : $pin:ident, pull : $pull:ident, active : $active:ident, aliases : [$($alias:ident,)*]) => {
+
+
+        // This only packages the basic components and doesn't use higher-level structs.
+        // This is because doing so would require either naming the `<T,P>` generics of
+        // `ButtonBuilder` which is impossible/very cumbersome or using `Button` which
+        // cannot easily be turned into a `IntEnabledButton`.
+        #[allow(nonstandard_style)]
+        pub struct $name {
+            pin: $crate::__peripheral_ty!($pin),
+            pull: $crate::gpio::Pull,
+            active: $crate::gpio::Level,
+        }
+
+
+        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
+            fn take_peripherals(&mut self) -> $name {
+                use $crate::gpio::Pull::*;
+                use $crate::gpio::Level::*;
+
+                $name {
+                    pin: self.$pin.take().unwrap(),
+                    pull: $crate::select_pull!($pull, $active),
+                    active: $active,
+                }
+            }
+        }
+
+        $crate::impl_into_button!($name);
+
+        $(
+            $crate::define_alias!{$name = $alias}
+        )*
+
+    };
+}
+
+/// Creates a struct of the given `name`, containing all of the [`Input`](crate::gpio::Input)
+/// that are part of the switch.
+///
+/// if the `"external-interrupts"` feature is enabled then the inputs will be [`IntEnabledInput`](crate::gpio::IntEnabledInput)
+/// instead. The individual [`SwitchPin`](crate::hal::switch::SwitchPin)s, and the struct `name` itself in case of
+/// single pin switched, will implement `wait_for_X` async methods using the interrupts.
+#[macro_export]
+macro_rules! define_switch {
+    (name: $name:ident, pins: [pin : $pin:ident, pull : $pull:ident, active : $active:ident,], aliases : [$($alias:ident,)*]) => {
+
+        // This only packages the basic components and doesn't use higher-level structs.
+        // This is because doing so would require either naming the `<T,P>` generics of
+        // `SwitchPinBuilder` which is impossible/very cumbersome or using `SwitchPin` which
+        // cannot easily be turned into a `IntEnabledSwitchPin`.
+        #[allow(nonstandard_style)]
+        pub struct $name {
+            pin: $crate::__peripheral_ty!($pin),
+            pull: $crate::gpio::Pull,
+            active: $crate::gpio::Level,
+        }
+
+        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
+            fn take_peripherals(&mut self) -> $name {
+                use $crate::gpio::Pull::*;
+                use $crate::gpio::Level::*;
+
+                $name {
+                    pin: self.$pin.take().unwrap(),
+                    pull: $crate::select_pull!($pull, $active),
+                    active: $active,
+                }
+            }
+        }
+
+        $crate::impl_into_switch!($name);
+
+        impl $name {
+            pub fn into_pins(self) -> (Self,) {
+                (self,)
+            }
+        }
+
+        $(
+            $crate::define_alias!{$name = $alias}
+        )*
+
+    };
+    (name: $name:ident, pins: [$(pin: $pin:ident, pull: $pull:ident, active: $active:ident,)+], aliases: [$($alias:ident,)*]) => {
+
+        $(
+            #[allow(nonstandard_style)]
+            pub struct $pin {
+                pin: $crate::__peripheral_ty!($pin),
+                pull: $crate::gpio::Pull,
+                active: $crate::gpio::Level,
+            }
+        )+
+
+        #[allow(nonstandard_style)]
+        pub struct $name {
+            $(
+                $pin: $pin,
+            )+
+        }
+
+        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
+            fn take_peripherals(&mut self) -> $name {
+                use $crate::gpio::Pull::*;
+                use $crate::gpio::Level::*;
+
+                $name {
+                    $(
+                        $pin: $pin {
+                            pin: self.$pin.take().unwrap(),
+                            pull: $crate::select_pull!($pull, $active),
+                            active: $active,
+                        },
+                    )+
+                }
+            }
+        }
+
+        $(
+            $crate::impl_into_switch!($pin);
+        )+
+
+        impl $name {
+            pub fn into_pins(self) -> (
+                $(
+                    $pin,
+                )+
+            )
+            {
+                (
+                    $(
+                        self.$pin,
+                    )+
+                )
+            }
+        }
+
+        $(
+            $crate::define_alias!{$name = $alias}
+        )*
+
+    };
+}
+
+/// Repeatedly calls [`define_led`] with each item of a comma separated list.
+#[macro_export]
+macro_rules! define_leds {
+    ( $( { field_name: $fname:ident, type_name: $tname:ident, pin: $pin:ident, color: $color:ident, active: $active:ident, aliases: [$($alias:ident,)*] } ),* $(,)? ) => {
+        $(
+            $crate::define_led!{ name: $tname, pin: $pin, color: $color, active: $active, aliases: [$($alias,)*] }
+        )*
+
+        $crate::define_peripherals!(
+            LedPeripherals { $( $fname: $pin, )* }
+        );
+
+    }
+}
+
+#[macro_export]
+macro_rules! define_led {
+    (name: $name:ident, pin: $pin:ident, color: $color:ident, active: $active:ident, aliases: [$($alias:ident,)*]) => {
+
+        #[allow(nonstandard_style)]
+        pub struct $name {
+            pin: $crate::__peripheral_ty!($pin),
+            active: $crate::gpio::Level,
+        }
+
+        impl $crate::hal::TakePeripherals<$name> for &mut $crate::hal::OptionalPeripherals {
+            fn take_peripherals(&mut self) -> $name {
+                use $crate::gpio::Level::*;
+                $name {
+                    pin: self.$pin.take().unwrap(),
+                    active: $active,
+                }
+            }
+        }
+
+        $crate::impl_into_led!($name);
+
+        $(
+            $crate::define_alias!{$name = $alias}
+        )*
+
+    };
+}
+
+#[macro_export]
+macro_rules! define_alias {
+    ($name:ident = $alias:ident) => {
+        #[allow(nonstandard_style)]
+        pub type $alias = $name;
+    };
+    ($name:ident<$lt:lifetime> = $alias:ident) => {
+        #[allow(nonstandard_style)]
+        pub type $alias<$lt> = $name<$lt>;
+    };
+}
+
+#[macro_export]
+macro_rules! select_pull {
+    (None, High) => {
+        Down
+    };
+    (None, Low) => {
+        Up
+    };
+    (Down, $tt:tt) => {
+        None
+    };
+    (Up, $tt:tt) => {
+        None
     };
 }
 

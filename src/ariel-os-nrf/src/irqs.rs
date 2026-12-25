@@ -29,12 +29,21 @@ bind_interrupts!(pub(crate) struct Irqs {
     #[cfg(all(feature = "ble", context = "nrf53"))]
     SWI0 => nrf_sdc::mpsl::LowPrioInterruptHandler;
 
-    #[cfg(feature = "ble")]
+    #[cfg(all(feature = "ble", any(context = "nrf53", context = "nrf52")))]
     RADIO => nrf_sdc::mpsl::HighPrioInterruptHandler;
 
-    #[cfg(feature = "ble")]
+    #[cfg(all(feature = "ble", any(context = "nrf53", context = "nrf52")))]
     TIMER0 => nrf_sdc::mpsl::HighPrioInterruptHandler;
 
-    #[cfg(feature = "ble")]
+    #[cfg(all(feature = "ble", any(context = "nrf53", context = "nrf52")))]
     RTC0 => nrf_sdc::mpsl::HighPrioInterruptHandler;
+
+    #[cfg(all(feature = "ble", context = "nrf54l"))]
+    SWI01 => nrf_sdc::mpsl::LowPrioInterruptHandler;
+    #[cfg(all(feature = "ble", context = "nrf54l"))]
+    RADIO_0 => nrf_sdc::mpsl::HighPrioInterruptHandler;
+    #[cfg(all(feature = "ble", context = "nrf54l"))]
+    TIMER10 => nrf_sdc::mpsl::HighPrioInterruptHandler;
+    #[cfg(all(feature = "ble", context = "nrf54l"))]
+    GRTC_3 => nrf_sdc::mpsl::HighPrioInterruptHandler;
 });

@@ -6,12 +6,19 @@
 
 pub mod gpio;
 
+#[cfg(any(feature = "nvm-driver", feature = "_cyw43"))]
+mod dma;
+
 #[doc(hidden)]
 pub mod peripheral {
     pub use embassy_rp::Peri;
 }
 #[cfg(context = "rp235xa")]
 mod picotool;
+
+#[cfg(feature = "bootloader")]
+#[doc(hidden)]
+pub mod bootloader;
 
 #[cfg(feature = "wifi")]
 mod wifi;
@@ -20,7 +27,7 @@ mod wifi;
 #[doc(hidden)]
 pub mod ble;
 
-#[cfg(any(feature = "ble-cyw43", feature = "wifi-cyw43"))]
+#[cfg(feature = "_cyw43")]
 #[doc(hidden)]
 pub mod cyw43;
 
@@ -40,9 +47,9 @@ pub mod spi;
 #[cfg(feature = "uart")]
 pub mod uart;
 
-#[cfg(feature = "storage")]
+#[cfg(feature = "nvm-driver")]
 #[doc(hidden)]
-pub mod storage;
+pub mod nvm;
 
 #[cfg(feature = "usb")]
 #[doc(hidden)]

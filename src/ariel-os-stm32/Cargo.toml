@@ -17,11 +17,13 @@ embassy-executor = { workspace = true, default-features = false, features = [
   "platform-cortex-m",
 ] }
 embassy-stm32 = { workspace = true, default-features = false, features = [
+  "gpio-init-analog", # Sets pins as analog inputs at boot to save power.
   "memory-x",
   "optfield",
   "rt",
   "unstable-pac",
 ] }
+embassy-sync = { workspace = true, optional = true }
 embedded-hal-async = { workspace = true }
 embedded-io-async = { workspace = true, optional = true }
 paste = { workspace = true }
@@ -29,7 +31,7 @@ portable-atomic = { workspace = true }
 static_cell = { workspace = true }
 
 [build-dependencies]
-stm32-metapac = { version = "18.0.0", default-features = false, features = [
+stm32-metapac = { version = "21.0.0", default-features = false, features = [
   "metadata",
 ] }
 
@@ -42,7 +44,6 @@ embassy-stm32 = { workspace = true, default-features = false, features = [
 embassy-stm32 = { workspace = true, default-features = false, features = [
   "dual-bank",
 ] }
-
 [features]
 ## Enables GPIO interrupt support.
 external-interrupts = [
@@ -71,8 +72,8 @@ time = ["embassy-stm32/time-driver-any"]
 ## Enables UART support.
 uart = ["dep:embedded-io-async", "ariel-os-embassy-common/uart"]
 
-## Enables storage support.
-storage = ["dep:embassy-embedded-hal"]
+## Enables NVM support.
+nvm-driver = ["dep:embassy-embedded-hal", "dep:embassy-sync"]
 
 ## Enables USB support.
 usb = []
@@ -87,6 +88,9 @@ defmt = ["dep:defmt", "embassy-stm32/defmt"]
 executor-interrupt = ["embassy-executor/executor-interrupt"]
 
 rcc-config-override = []
+
+## Access to bootloader backend.
+bootloader = ["dep:embassy-sync", "ariel-os-embassy-common/bootloader"]
 
 _test = ["embassy-stm32/stm32wb55rg", "external-interrupts", "i2c", "spi"]
 

@@ -21,45 +21,37 @@ mod coap {
         dns_client: &'_ DNS,
         uri: &'uri str,
         buf: &'buf mut [u8; N],
-        payload_capacity: u32,
+        // We currently don't evaluate Size2 (and otherwise don't have any good use for checking in
+        // advance)
+        _payload_capacity: u32,
     ) -> Result<FetchStream<'uri, 'buf, N, CHUNK_SIZE>, Error> {
-        const {
-            assert!(N >= CHUNK_SIZE);
-        }
-
-        let client = transport::new_client::<_, CHUNK_SIZE>(dns_client, uri).await?;
+        let client = transport::new_client::<_, N>(dns_client, uri, buf).await?;
 
         Ok(FetchStream {
-            chunk_index: 0,
-            buf,
-            bytes_received: 0,
             client,
             has_more: true,
-            payload_capacity,
+            _phantom: core::marker::PhantomData,
         })
     }
 
     pub struct FetchStream<'uri, 'buf, const N: usize, const CHUNK_SIZE: usize> {
-        chunk_index: u32,
-        buf: &'buf mut [u8; N],
-        bytes_received: u32,
+        // Needed because the iterator needs to call next() again after the last block to know that
+        // it was really the last -- semantics are "produces nothing more" and not "flags itself to
+        // be last": this bit persists the information.
         has_more: bool,
-        client: transport::NetworkTransportClient<'uri, CHUNK_SIZE>,
-        payload_capacity: u32,
+        client: transport::NetworkTransportClient<'uri, 'buf, N>,
+        // Generic parameter is only needed for HTTP
+        _phantom: core::marker::PhantomData<[u8; CHUNK_SIZE]>,
     }
 
     impl<const N: usize, const CHUNK_SIZE: usize> FetchStream<'_, '_, N, CHUNK_SIZE> {
         /// Fetches and returns the next chunk of the requested payload.
-        ///
-        /// # Panics
-        ///
-        /// if the chunk length is bigger than `u32::MAX`.
         pub async fn next(&mut self) -> Option<Result<Chunk<'_>, Error>> {
             if !self.has_more {
                 return None;
             }
 
-            let buf = match self.client.get(self.chunk_index, self.buf).await {
+            let buf = match self.client.get().await {
                 Ok((buf, has_more)) => {
                     self.has_more = has_more;
                     buf
@@ -70,17 +62,8 @@ mod coap {
                     return Some(Err(err));
                 }
             };
-            self.bytes_received += u32::try_from(buf.len()).unwrap();
 
-            if self.bytes_received > self.payload_capacity {
-                self.has_more = true;
-                return Some(Err(Error::ExceedsCapacity));
-            }
-
-            let index = self.chunk_index;
-            self.chunk_index += 1;
-
-            Some(Ok(Chunk { index, bytes: buf }))
+            Some(Ok(Chunk { bytes: buf }))
         }
     }
 }
@@ -116,13 +99,14 @@ mod http {
         payload_capacity: u32,
     ) -> Result<FetchStream<'a, 'uri, 'buf, TCP, DNS, N, CHUNK_SIZE>, Error> {
         const {
+            assert!(CHUNK_SIZE > 0);
+            assert!(CHUNK_SIZE as u64 <= u32::MAX as u64);
             assert!(N >= CHUNK_SIZE);
         }
 
         let client = transport::NetworkTransportClient::new(tcp_client, dns_client, uri).await?;
 
         Ok(FetchStream {
-            chunk_index: 0,
             buf,
             bytes_received: 0,
             received_any: false,
@@ -141,7 +125,6 @@ mod http {
         const N: usize,
         const CHUNK_SIZE: usize,
     > {
-        chunk_index: u32,
         buf: &'buf mut [u8; N],
         bytes_received: u32,
         received_any: bool,
@@ -157,20 +140,31 @@ mod http {
         ///
         /// # Panics
         ///
-        /// If the received buffer length or `CHUNK_SIZE` are bigger than `u32::MAX`.
+        /// If the received buffer length is bigger than `u32::MAX`.
         pub async fn next(&mut self) -> Option<Result<Chunk<'_>, Error>> {
             // Early exit to prevent extra request after the fetching is done.
             if self.is_done {
                 return None;
             }
+            let chunk_size = const {
+                assert!(CHUNK_SIZE > 0);
+                assert!(CHUNK_SIZE as u64 <= u32::MAX as u64);
+                #[allow(
+                    clippy::cast_possible_truncation,
+                    reason = "checked in const block above"
+                )]
+                {
+                    CHUNK_SIZE as u32
+                }
+            };
             let range = Range {
                 start: self.bytes_received,
-                end: self.bytes_received + u32::try_from(CHUNK_SIZE).unwrap(),
+                end: self.bytes_received.saturating_add(chunk_size),
             };
 
             ariel_os_log::trace!("GET-ing range: {:?} of the payload file", range);
             // NOTE: Since we don't know the size of the payload that we are
-            // fetching, werely on the fact that a GET request with a range whose
+            // fetching, we rely on the fact that a GET request with a range whose
             // start is outside of the file leads to 416 Error which is caught below as
             // Error::InvalidTransportRange. If this occurs after receiving at least one
             // valid chunk, we consider the fetch to be done.
@@ -197,10 +191,7 @@ mod http {
                 return Some(Err(Error::ExceedsCapacity));
             }
 
-            let index = self.chunk_index;
-            self.chunk_index += 1;
-
-            Some(Ok(Chunk { index, bytes: buf }))
+            Some(Ok(Chunk { bytes: buf }))
         }
     }
 }
@@ -213,16 +204,10 @@ pub use http::*;
 
 #[derive(Debug)]
 pub struct Chunk<'bytes> {
-    index: u32,
     bytes: &'bytes [u8],
 }
 
 impl<'bytes> Chunk<'bytes> {
-    #[must_use]
-    pub fn index(&self) -> u32 {
-        self.index
-    }
-
     #[must_use]
     pub fn bytes(&self) -> &'bytes [u8] {
         self.bytes

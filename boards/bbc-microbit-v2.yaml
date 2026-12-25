@@ -1,12 +1,26 @@
-version: 0.4.1
+version: 0.5.0
 targets:
   bbc-microbit-v2:
     chip: nrf52833
     buttons:
       # button0
       - pin: P0_14
+        resistor: pullup
+        active: low
+        aliases:
+          - BTN_A # Name on the schematic
       # button1
       - pin: P0_23
+        resistor: pullup
+        active: low
+        aliases:
+          - BTN_B # Name on the schematic
+    i2c:
+      - sda_pin: P0_16
+        scl_pin: P0_08
+        possible_peripherals:
+          - TWISPI0
+          - TWISPI1
     uarts:
       - aliases:
           - UART_INT
@@ -16,9 +30,3 @@ targets:
         tx_pin: P0_06 # UART_INT_RX
         possible_peripherals: [UARTE0, UARTE1]
         host_facing: true
-    i2c:
-      - sda_pin: P0_16
-        scl_pin: P0_08
-        possible_peripherals:
-          - TWISPI0
-          - TWISPI1

@@ -134,6 +134,11 @@ who = "chrysn <chrysn@fsfe.org>"
 criteria = "safe-to-deploy"
 version = "0.6.2"
 
+[[audits.coap-handler-implementations]]
+who = "chrysn <chrysn@fsfe.org>"
+criteria = "safe-to-deploy"
+delta = "0.6.2 -> 0.6.4"
+
 [[audits.coap-message]]
 who = "Antoine Lavandier <antoine.lavandier@inria.fr>"
 criteria = "safe-to-deploy"
@@ -260,6 +265,34 @@ delta = "0.6.1 -> 0.7.1"
 who = "chrysn <chrysn@fsfe.org>"
 criteria = "safe-to-deploy"
 version = "0.7.0"
+
+[[audits.embedded-test]]
+who = "Antoine Lavandier <antoine.lavandier@inria.fr>"
+criteria = "safe-to-deploy"
+delta = "0.7.1 -> 0.7.3"
+notes = """
+This audit skips version 0.7.2 that relies on proc-macro-error3 to remove the need for auditing proc-macro-error3.
+
+No meaningfully new unsafe code. Refactoring moves FFI declarations to `hosting` module and removes requirements for linker-scripts when using with std.
+Also bumps embedded-test-macros dependency to 0.9.0
+"""
+
+[[audits.embedded-test-macros]]
+who = "Antoine Lavandier <antoine.lavandier@inria.fr>"
+criteria = "safe-to-deploy"
+delta = "0.8.0 -> 0.9.0"
+notes = """
+I am doing this multi-version audit to avoid the hassle of dealing with the two versions of embedded-test-macros that rely on proc-macro-error3.
+
+No new unsafe code. Changes mainly amount to dropping proc-macro-error2 in favor of syn::Error.
+This version also removes the requirement on linker script for use with std.
+"""
+
+[[audits.embedded-test-macros]]
+who = "Kaspar Schleiser <kaspar@schleiser.de>"
+criteria = "safe-to-deploy"
+delta = "0.9.0 -> 0.9.1"
+notes = "The only change is a conditional import of `ariel_os`."
 
 [[audits.extra-embedded-io-adapters]]
 who = "chrysn <chrysn@fsfe.org>"
@@ -723,6 +756,12 @@ user-id = 6743 # Ed Page (epage)
 start = "2023-04-13"
 end = "2026-09-01"
 
+[[trusted.console]]
+criteria = "safe-to-deploy"
+user-id = 4556 # Dirkjan Ochtman (djc)
+start = "2024-12-16"
+end = "2027-12-08"
+
 [[trusted.ff]]
 criteria = "safe-to-deploy"
 user-id = 6289 # Jack Grigg (str4d)
@@ -845,7 +884,7 @@ end = "2026-09-01"
 
 [[trusted.memsolve]]
 criteria = "safe-to-deploy"
-user-id = 407161 # Koen Zandberg (bergzand)
+user-id = 407161
 start = "2026-06-16"
 end = "2027-10-04"
 

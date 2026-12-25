@@ -17,6 +17,10 @@ pub mod peripheral {
 #[doc(hidden)]
 pub mod ble;
 
+#[cfg(feature = "bootloader")]
+#[doc(hidden)]
+pub mod bootloader;
+
 #[cfg(feature = "external-interrupts")]
 #[doc(hidden)]
 pub mod extint_registry;
@@ -45,9 +49,9 @@ pub mod spi;
 #[cfg(feature = "uart")]
 pub mod uart;
 
-#[cfg(feature = "storage")]
+#[cfg(feature = "nvm-driver")]
 #[doc(hidden)]
-pub mod storage;
+pub mod nvm;
 
 #[cfg(feature = "usb")]
 #[doc(hidden)]
@@ -103,11 +107,21 @@ mod private {
 }
 
 #[doc(hidden)]
+#[allow(unused_mut, reason = "conditional compilation")]
 #[must_use]
 pub fn init() -> OptionalPeripherals {
     enable_flash_cache();
 
-    let peripherals = embassy_nrf::init(Config::default());
+    let mut config = Config::default();
+
+    #[cfg(all(feature = "ble", context = "nrf54l"))]
+    {
+        // BLE needs the clock speed to be 128MHz, this is indicated in the Multiprotocol Service Layer integration notes
+        // https://nrfconnectdocs.nordicsemi.com/ncs/3.4.0/nrfxlib/mpsl/doc/mpsl.html
+        config.clock_speed = embassy_nrf::config::ClockSpeed::CK128;
+    }
+
+    let peripherals = embassy_nrf::init(config);
     OptionalPeripherals::from(peripherals)
 }
 
@@ -121,7 +135,13 @@ fn enable_flash_cache() {
         }
         context = "nrf5340-app" => {
             embassy_nrf::pac::CACHE_S
-                .enable().write(|w| w.set_enable(true));
+                .enable()
+                .write(|w| w.set_enable(true));
+        }
+        context = "nrf54l15-app" => {
+            embassy_nrf::pac::ICACHE_S
+                .enable()
+                .write(|w| w.set_enable(true));
         }
         _ => {}
     }

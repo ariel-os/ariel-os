@@ -1,6 +1,8 @@
 use core::net::SocketAddr;
 
 use ariel_os_log::error;
+use coap_message_utils::OptionsExt as _;
+use coap_message_utils::option_value::{Block2RequestData, Block2ResponseData};
 use coap_request::Stack;
 use coap_request_implementations::AsUriPath as _;
 use embedded_nal_async::Dns;
@@ -12,54 +14,29 @@ use crate::Error;
 
 const CONCURRENT_REQUESTS: usize = 3;
 
-/// Return the Block option size exponent (szx) based on the block size.
-///
-/// See <https://www.rfc-editor.org/info/rfc7959/#section-2.2>.
-///
-/// # Errors
-///
-/// If `chunk_size` is not of the form `2 ** (4 + x)` with `0 <= x <= 6`.
-pub(crate) const fn chunk_size_to_block2szx(chunk_size: usize) -> Result<u8, ()> {
-    match chunk_size {
-        16 => Ok(0),
-        32 => Ok(1),
-        64 => Ok(2),
-        128 => Ok(3),
-        256 => Ok(4),
-        512 => Ok(5),
-        1024 => Ok(6),
-        _ => Err(()),
-    }
-}
-
-pub struct NetworkTransportClient<'uri, const CHUNK_SIZE: usize> {
+pub struct NetworkTransportClient<'uri, 'buf, const N: usize> {
     pub(crate) client: RequestingCoAPClient<'static, CONCURRENT_REQUESTS>,
-    pub(crate) path: &'uri str,
+    buf: &'buf mut [u8; N],
+    state: SuitState<'uri>,
 }
 
 /// Create a new CoAP client to send requests to a given uri.
 ///
 /// # Errors
 ///
-/// * If the URI parsing fails.
+/// * If the URI parsing fails or uses an unsupported scheme.
 /// * If the DNS resolution fails.
-pub(crate) async fn new_client<'uri, DNS: Dns, const CHUNK_SIZE: usize>(
+pub(crate) async fn new_client<'uri, 'buf, DNS: Dns, const N: usize>(
     dns_client: &DNS,
     uri: &'uri str,
-) -> Result<NetworkTransportClient<'uri, CHUNK_SIZE>, Error> {
-    const {
-        assert!(
-            chunk_size_to_block2szx(CHUNK_SIZE).is_ok(),
-            "CoAP only supports chunk sizes of the form 2 **(x + 4) with 0<= x <= 6"
-        );
-    }
-
+    buf: &'buf mut [u8; N],
+) -> Result<NetworkTransportClient<'uri, 'buf, N>, Error> {
     let Ok(uri) = nourl::Url::parse(uri) else {
         return Err(Error::InvalidUri);
     };
 
     match uri.scheme() {
-        UrlScheme::CoAP | UrlScheme::CoAPS => {}
+        UrlScheme::CoAP => {}
         _ => return Err(Error::InvalidUri),
     }
 
@@ -83,69 +60,69 @@ pub(crate) async fn new_client<'uri, DNS: Dns, const CHUNK_SIZE: usize>(
 
     ariel_os_log::trace!("Addr: {}, path: {}", &peer_socket_addr, uri.path());
 
+    let buffer_size = buf.len();
+
     Ok(NetworkTransportClient {
         client,
-        path: uri.path(),
+        buf,
+        state: SuitState::new(uri.path(), buffer_size),
     })
 }
 
-impl<const CHUNK_SIZE: usize> NetworkTransportClient<'_, CHUNK_SIZE> {
+impl<const N: usize> NetworkTransportClient<'_, '_, N> {
     /// Fetch and return a single chunk of data from the URI.
     ///
     /// # Errors
     ///
     /// * If the request fails or returns garbage data.
-    pub async fn get<'buf, const N: usize>(
-        &mut self,
-        chunk_index: u32,
-        buf: &'buf mut [u8; N],
-    ) -> Result<(&'buf mut [u8], bool), Error> {
-        const {
-            assert!(N >= CHUNK_SIZE);
-        }
-        let request = SuitPayloadRequest::<CHUNK_SIZE>::new(self.path).set_blocknum(chunk_index);
+    pub async fn get(&mut self) -> Result<(&[u8], bool), Error> {
         let Some((has_more, coap_chunk)) = self
             .client
-            .request(request)
+            .request(SuitPayloadRequest {
+                buf: Some(self.buf),
+                state: &mut self.state,
+            })
             .await
             .map_err(|_| Error::Transport)?
         else {
             return Err(Error::Transport);
         };
 
-        // NOTE: len <= CHUNK_SIZE by construction
-        let len = coap_chunk.len;
-        buf[..len].copy_from_slice(&coap_chunk.bytes[..len]);
-        Ok((&mut buf[..len], has_more))
+        Ok((coap_chunk, has_more))
     }
 }
 
-// Copied from
+// Inspired by
 // <https://github.com/bergzand/Ariel-os/blob/0a44aaa8178083588f82b3f4187051ab4ec75365/examples/rustweek-demo/src/suit.rs#L41-L102>.
-#[derive(Debug, Clone)]
-struct SuitPayloadRequest<'a, const CHUNK_SIZE: usize> {
-    block_num: u32,
-    path: &'a str,
+
+#[derive(Debug)]
+struct SuitState<'uri> {
+    path: &'uri str,
+    // Next block2 request option to send
+    request_block: Block2RequestData,
 }
 
-impl<'a, const CHUNK_SIZE: usize> SuitPayloadRequest<'a, CHUNK_SIZE> {
-    fn new(path: &'a str) -> Self {
-        Self { block_num: 0, path }
-    }
+#[derive(Debug)]
+struct SuitPayloadRequest<'buf, 'state, 'uri, const N: usize> {
+    // This is an Option because processing the response takes a &mut Self, but the result should
+    // be a 'buf-lived buffer.
+    buf: Option<&'buf mut [u8; N]>,
+    state: &'state mut SuitState<'uri>,
+}
 
-    fn set_blocknum(&self, block_num: u32) -> Self {
+impl<'uri> SuitState<'uri> {
+    fn new(path: &'uri str, buffer_size: usize) -> Self {
         Self {
-            block_num,
-            path: self.path,
+            request_block: Block2RequestData::new_initial(buffer_size),
+            path,
         }
     }
 }
 
-impl<const CHUNK_SIZE: usize>
-    coap_request::Request<RequestingCoAPClient<'static, CONCURRENT_REQUESTS>>
-    for SuitPayloadRequest<'_, CHUNK_SIZE>
+impl<'buf, const N: usize> coap_request::Request<RequestingCoAPClient<'static, CONCURRENT_REQUESTS>>
+    for SuitPayloadRequest<'buf, '_, '_, N>
 {
-    type Output = Option<(bool, CoapChunk<CHUNK_SIZE>)>;
+    type Output = Option<(bool, &'buf [u8])>;
 
     type Carry = ();
 
@@ -167,10 +144,8 @@ impl<const CHUNK_SIZE: usize>
             <RequestingCoAPClient<'static, CONCURRENT_REQUESTS> as Stack>::RequestMessage<'a>;
         type OptionNum<'a> = <Request<'a> as MinimalWritableMessage>::OptionNumber;
 
-        let block2szx = chunk_size_to_block2szx(CHUNK_SIZE).unwrap();
-
         request.set_code(coap_numbers::code::GET);
-        for part in self.path.as_uri_path() {
+        for part in self.state.path.as_uri_path() {
             if let Err(e) = request.add_option(
                 OptionNum::new(coap_numbers::option::URI_PATH).unwrap(),
                 part.as_bytes(),
@@ -180,8 +155,7 @@ impl<const CHUNK_SIZE: usize>
         }
         if let Err(e) = request.add_option_uint(
             OptionNum::new(coap_numbers::option::BLOCK2).unwrap(),
-            // NUM | M = 0 | szx (3 bits)
-            self.block_num << 4 | u32::from(block2szx),
+            self.state.request_block.to_option_value(false),
         ) {
             return core::future::ready(Err(e));
         }
@@ -195,51 +169,61 @@ impl<const CHUNK_SIZE: usize>
         >,
         _carry: Self::Carry,
     ) -> impl Future<Output = Self::Output> {
-        use coap_message::{MessageOption as _, ReadableMessage as _};
+        use coap_message::ReadableMessage as _;
 
-        let Some(Some(block2)) = response.options().find_map(|o| {
-            (o.number() == coap_numbers::option::BLOCK2).then(|| o.value_uint::<u32>())
-        }) else {
+        let code = response.code();
+        if code != coap_numbers::code::CONTENT {
+            error!("Unexpected CoAP response code: {}", code);
+            return core::future::ready(None);
+        }
+
+        let mut block2: Option<Block2ResponseData> = None;
+        if response
+            .options()
+            .take_into(&mut block2)
+            .ignore_elective_others()
+            .is_err()
+        {
+            error!("Unprocessed critical options in response");
+            return core::future::ready(None);
+        }
+
+        let Some(block2) = block2 else {
             error!("No block number in response");
             return core::future::ready(None);
         };
 
-        let (blocknum, more, size) = parse_block2(block2);
-
-        if usize::from(size) != CHUNK_SIZE && blocknum != self.block_num {
-            error!("Unexpected block {} of size {}", blocknum, size);
+        if !block2.matches_request(&self.state.request_block, response.payload()) {
+            error!(
+                "Unexpected block {:?} (payload length {}) after requesting {:?}",
+                block2,
+                response.payload().len(),
+                self.state.request_block
+            );
             return core::future::ready(None);
         }
 
         let payload = response.payload();
 
-        // Should by all means be unreachable.
-        if payload.len() > CHUNK_SIZE {
+        // Violation of block-wise transfer rules by the server
+        if payload.len() > N {
             error!("Unexpected payload of size {}", payload.len());
             return core::future::ready(None);
         }
-        let mut bytes = [0u8; CHUNK_SIZE];
-        bytes[..payload.len()].copy_from_slice(payload);
-        let out = CoapChunk {
-            bytes,
-            len: payload.len(),
+        let buffer = self.buf.take().expect("response gets processed only once");
+        buffer[..payload.len()].copy_from_slice(payload);
+        let out = &buffer[..payload.len()];
+        let next_block = block2.next_request();
+        let Ok(next_block) = next_block else {
+            error!("Firmware size exceeds what can be expressed at this block size");
+            return core::future::ready(None);
         };
-        core::future::ready(Some((more, out)))
+        if let Some(next_block) = next_block {
+            self.state.request_block = next_block;
+            core::future::ready(Some((true, out)))
+        } else {
+            // Not updating request_block, but then again, we won't be called any more anyway.
+            core::future::ready(Some((false, out)))
+        }
     }
-}
-
-#[derive(Debug)]
-struct CoapChunk<const N: usize> {
-    bytes: [u8; N],
-    len: usize,
-}
-
-/// See <https://www.rfc-editor.org/info/rfc7959/#section-2.2>.
-fn parse_block2(block2: u32) -> (u32, bool, u16) {
-    let szx = block2 & 0x7;
-
-    let num = block2 >> 4;
-    let more = (block2 & 0x8) != 0;
-    let size = 1 << (4 + szx);
-    (num, more, size)
 }

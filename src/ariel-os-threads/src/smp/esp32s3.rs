@@ -35,9 +35,7 @@ impl Multicore for Chip {
             // we specifically trigger the scheduler on one or the other core.
             interrupt::disable(Cpu::ProCpu, Interrupt::FROM_CPU_INTR1);
             Self::schedule_on_core(Self::core_id());
-            // Panics if `FROM_CPU_INTR1` is among `esp_hal::interrupt::RESERVED_INTERRUPTS`,
-            // which isn't the case.
-            interrupt::enable(Interrupt::FROM_CPU_INTR1, interrupt::Priority::min()).unwrap();
+            interrupt::enable(Interrupt::FROM_CPU_INTR1, interrupt::Priority::min());
 
             unreachable!()
         };
@@ -69,8 +67,8 @@ impl Multicore for Chip {
         // SAFETY: `steal().raise()` is safe on an initialized software interrupt
         unsafe {
             match id {
-                0 => SoftwareInterrupt::<0>::steal().reset(),
-                1 => SoftwareInterrupt::<1>::steal().reset(),
+                0 => SoftwareInterrupt::<0>::steal().raise(),
+                1 => SoftwareInterrupt::<1>::steal().raise(),
                 _ => unreachable!(),
             }
         }

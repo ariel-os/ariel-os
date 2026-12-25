@@ -9,72 +9,28 @@ Feel free to report anything that is unclear or missing!
 > This guide requires working on your own copy of Ariel OS.
 > You may want to fork the repository to easily upstream your changes later.
 
-> [!IMPORTANT]
-> Unless documented in the User Guide, please expect the module and context names that are defined in the `laze-project.yml` file to change.
-> We're still figuring out a proper naming scheme.
-> You've been warned.
+## Picking the Board's Name
 
-## Adding Support for a Board
+In documentation and other texts, the board should be referred to using the manufacturer name encoded as closely as allowed by Unicode.
 
-Ariel OS uses [sbd][sbd] (Structured Board Description) files to describe boards.
-Each file corresponds to a physical board.
-Boards having multiple MCUs, or MCUs with multiple compilation targets, still require only a single file, but multiple `targets` entries are used to describe the different compilation targets.
+For file names (especially [SBD files](#creating-an-sbd-file)) and laze builders, the conventions to follow for the board name are based on [RIOT OS's RDM0003][riot-os-rdm0003].
+In particular:
 
-- Ensure that the HAL [is supported in `ariel-os-hal`](#adding-support-for-an-embassy-halmcu-family).
-- Ensure that the chip [is supported](#adding-support-for-an-mcu-from-a-supported-mcu-family).
-- Create a new board description file `boards/<your-board-name>.yaml`.
-  - It is usually best to copy and adapt an existing one.
-  - `chip`: The board's chip, needs to correspond to an existing laze context in `laze-project.yml`.
-  - `i2c`: I2C buses present on the board.
-    To qualify, there should be at least either:
+- When the manufacturer is clearly identified, the board name must be prefixed with the manufacturer name, unless the board name itself already comprises a prefix that is unique to the manufacturer.
+- The board name should generally follow the manufacturer's name for the board: spaces (or groups of other characters that are neither numbers or letters) are replaced with dashes.
+- Variant and version markers relevant to software should be included: in particular, differences in memory sizes should appear in the board name.
+  Each variant and version therefore results in a different board name and [SBD file](#creating-an-sbd-file).
+- The board name's letters must be lowercase.
 
-      - I2C nodes on the board,
-      - A pair of pull-up resistors strong enough for I2C operation on the board (even if the lines are only exposed on connectors without other nodes on the board),
-      - A connector whose pins are dedicated to I2C (e.g., Grove, STEMMA QT, Qwiic, Arduino Modulino, mikroBUS),
-      - A well-known connector/header/pinout that conventionally includes I2C pins (e.g., Arduino headers, Seeed Studio XIAO pinout).
+## Checklist
 
-    Some aliases should use the following conventions:
-      - `ArduinoI2c`: The I2C bus is exposed on Arduino headers.
-      - `QwiicI2c`: The I2C bus is exposed on a Qwiic connector.
-  - `uarts`: UART RX/TX present on the board.
-    Currently only host-facing UARTs should be added.
-    Host-facing UARTs are UARTs exposed through a USB ⟷ UART adapter present on the board (or an interface MCU or equivalent acting as such adapter).
+- Ensure that the chip [is supported][chip-support-list]; if the chip is not supported, see the page about [adding support for an MCU][adding-mcu-support-book] to add support for it.
+- [Create a new SBD file](#creating-an-sbd-file) `boards/<your-board-name>.yaml`.
 - In `doc/support_matrix.yml`:
   - Add an entry under `builders`.
   - Add an entry under `boards`, that references that new builder.
     Include a link to a `web.archive.org` snapshot that describes the board.
   - Update the generated support pages from the book using `laze build update-book`.
-- Some MCU families need extra steps, see [Extra steps for some MCU families](#extra-steps-for-some-mcu-families).
-
-```yaml
-# boards/<your-board-name>.yaml
-targets:
-  st-nucleo-f401re:
-    chip: stm32f401re
-    # Generally the board description is supposed to be OS agnostic.
-    # In order to be useful, we allow OS specific configuration in subtrees.
-    # Ariel OS specific configuration is in the `ariel` subtree.
-    # It contains e.g., the choice of SWI interrupt used for the embassy interrupt executor,
-    # which is needed to be set on e.g., stm32 MCUs.
-    ariel:
-      swi: WWDG
-    leds:
-      # led0
-      - pin: PB5
-        color: green
-        active: high
-    buttons:
-      # button0
-      - pin: PC13
-        active: high
-```
-
-With the board description file in place, regenerate the `ariel-os-boards` crate.
-To do that, install [`sbd-gen`][sbd] with `cargo install sbd-gen`, then run the following command from the `ariel os` repository root:
-
-```sh
-sbd-gen generate-ariel boards -o src/ariel-os-boards --mode update
-```
 
 > [!TIP]
 > To build every example and test for a board the following command can be used (as this is only for compilation the credentials do not need to be valid):
@@ -83,91 +39,58 @@ sbd-gen generate-ariel boards -o src/ariel-os-boards --mode update
 > CONFIG_WIFI_NETWORK='test' CONFIG_WIFI_PASSWORD='password' laze build --global -b <builder>
 > ```
 
-## Extra Steps for Some MCU Families
+## Creating an SBD file
 
-### `stm32`
+Ariel OS uses [SBD files][sbd-book] to describe boards.
+Each file corresponds to a physical board.
+Boards having multiple MCUs, or MCUs with multiple compilation targets, still require only a single file, but multiple `targets` entries are used to describe the different compilation targets.
+When adding support for a new board, it is usually best to copy and adapt an existing one instead of starting from scratch.
 
-- STM32 chips do not have a dedicated SWI, so you need to choose one. Select any unused interrupt, typically that of the WWDG, and set the `targets.<board_name>.ariel.swi` field in the board description.
-- Each STM32 MCU needs an entry for configuring the clock config, in `src/ariel-os-stm32/src/rcc.rs`'s `default()`.
+The SBD schema is defined and documented by the [`sbd-gen-schema` package][sbd-gen-schema-docsrs].
+When writing an SBD file to be added in tree, the following guidelines should be followed for each key:
 
-### `esp32`
+- `chip`: The board's chip, needs to correspond to an existing laze context listed in `boards/ariel-chips.yaml`.
+- `leds`: The LEDs present on the board, that can be controlled by the MCU.
+  Currently, each color channel of a multicolor LED is modeled as an individual LED.
+  Addressable LEDs are not part of this key.
+- `buttons`: Push-buttons present on the board.
+  Push-buttons are typically monostable tactile switches.
+- `switches`: Switches present on the board.
+  Push-buttons qualify as switches, but it is generally preferable to add them as `buttons`.
+- `i2c`: I2C buses present on the board.
+    To qualify, there should be at least either:
 
-- Some ancillary esp-hal crates require a chip-specific feature to be enabled. You will need to add a device-specific dependency section to `ariel-os-debug`, and `ariel-os-esp`, similar to the existing ones.
+    - I2C nodes on the board,
+    - A pair of pull-up resistors strong enough for I2C operation on the board (even if the lines are only exposed on connectors without other nodes on the board),
+    - A connector whose pins are dedicated to I2C (e.g., Grove, STEMMA QT, Qwiic, Arduino Modulino, mikroBUS),
+    - A well-known connector/header/pinout that conventionally includes I2C pins (e.g., Arduino headers, Seeed Studio XIAO pinout).
 
-## Adding Support for an MCU from a Supported MCU family
+    Some aliases should use the following conventions:
 
-- In `laze-project.yml`:
-  - Add a context for the MCU (if it does not already exist).
-    - `parent`: The closest Embassy HAL's context.
-    - `selects`: A [rustc-target](#adding-support-for-a-processor-architecture) module or one of the `cortex-m*` modules if applicable.
-- In `doc/support_matrix.yml`:
-  - Add an entry under `chips`, with the laze context and supported features.
-  - Update the generated support pages from the book using `laze build update-book`.
-- In `boards/ariel-chips.yaml`:
-  - Add the new laze context name to the list of `chips`.
+    - `ArduinoI2c`: The I2C bus is exposed on Arduino headers.
+    - `QwiicI2c`: The I2C bus is exposed on a Qwiic connector.
+- `uarts`: UART RX/TX present on the board.
+  Currently only host-facing UARTs should be added.
+  Host-facing UARTs are UARTs exposed through a USB ⟷ UART adapter present on the board (or an interface MCU or equivalent acting as such adapter).
 
-MCU-specific items inside Ariel OS crates are gated behind
-`#[cfg(context = $CONTEXT)]` attributes, where `$CONTEXT` is the [MCU's `laze
-context` name](./build-system.md#laze-contexts).
-These need to be expanded for adding support for the new MCU.
+With the SBD file in place, regenerate the `ariel-os-boards` crate.
+To do that, install [`sbd-gen`][sbd] with `cargo install sbd-gen`, then run the following command from the `ariel os` repository root:
 
-At least the following crates may need to be updated:
-
-- The Ariel OS HAL crate for the MCU family.
-- `ariel-os-storage`
-- `ariel-os-embassy`
-
-Example for the `stm32f401re` MCU:
-
-```yaml
-contexts:
-  # ...
-  - name: stm32f401re
-    parent: stm32
-    selects:
-      - cortex-m4f
-    env:
-      PROBE_RS_CHIP: STM32F401RE
+```sh
+sbd-gen generate-ariel boards -o src/ariel-os-boards --mode update
 ```
 
-## Adding Support for an Embassy HAL/MCU family
+### Extra Steps for Some MCU Families
 
-As of this writing, Ariel OS supports most HALs that Embassy supports,
-including `esp-hal`, `nrf`, `rp`, and `stm32`, but excluding `std` and `wasm`.
+#### `stm32`
 
-The steps to add support for another Embassy supported HAL are:
-
-- `src/ariel-os-hal`:
-  - `Cargo.toml`: Add a dependency on the Embassy HAL crate.
-  - `src/lib.rs`: Add the Ariel OS HAL to the dispatch logic.
-- Create a new Ariel OS HAL crate (similar to `ariel-os-nrf`).
-
-## Adding Support for a Processor Architecture
-
-Each rustc target needs its own module in `laze-project.yml`.
-If the processor architecture that is being added is not listed yet, you will
-need to take care of that.
-
-Example:
-
-```yaml
-modules:
-  # ...
-  - name: thumbv6m-none-eabi
-    env:
-      global:
-        RUSTC_TARGET: thumbv6m-none-eabi
-        CARGO_TARGET_PREFIX: CARGO_TARGET_THUMBV6M_NONE_EABI
-        RUSTFLAGS:
-          - --cfg armv6m
-```
-
-The variables `RUSTC_TARGET` and `CARGO_TARGET_PREFIX` need to be adjusted.
-Add `--cfg $HAL` as needed.
-
-Chances are that if you need to add this, you will also have to add support for
-the processor architecture to `ariel-os-bench`, `ariel-os-rt`, `ariel-os-threads`.
+- STM32 chips do not have a dedicated SWI, so you need to choose one. Select any unused interrupt, typically that of the WWDG, and set the `targets.<board_name>.ariel.swi` field in the SBD file.
 
 [sbd]: https://github.com/ariel-os/sbd
+[sbd-gen-schema-docsrs]: https://docs.rs/sbd-gen-schema/latest/sbd_gen_schema/
+[sbd-book]: ./structured-board-descriptions.md
 [ci-builder-lists]: https://github.com/ariel-os/ariel-os/blob/5c23c04cd51c5cfebd561c9d27a47d4e26cdb649/.github/workflows/build.yml#L147-L168
 [i2c-pull-up-resistors-book]: ./i2c.md#configuring-other-settings
+[chip-support-list]: ./chips/index.md
+[adding-mcu-support-book]: ./adding-mcu-support.md
+[riot-os-rdm0003]: https://github.com/RIOT-OS/RIOT/blob/066ffa11188cdc9ced3095d4f5c8b8dfe481d926/doc/memos/rdm0003.md

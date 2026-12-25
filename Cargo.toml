@@ -6,6 +6,7 @@ members = [
   "src/ariel-os-alloc",
   "src/ariel-os-bench",
   "src/ariel-os-boards",
+  "src/ariel-os-bootloader",
   "src/ariel-os-buildinfo",
   "src/ariel-os-buildutils",
   "src/ariel-os-coap",
@@ -18,6 +19,8 @@ members = [
   "src/ariel-os-macros",
   "src/ariel-os-nrf",
   "src/ariel-os-nrf-time",
+  "src/ariel-os-nvm-driver",
+  "src/ariel-os-nvm-layout",
   "src/ariel-os-power",
   "src/ariel-os-random",
   "src/ariel-os-rp",
@@ -61,12 +64,11 @@ default-members = ["examples/hello-world"]
 edition = "2024"
 # This should be the Ariel OS MSRV.
 # Some crates may have a different MSRV.
-rust-version = "1.98"
+rust-version = "1.100"
 repository = "https://github.com/ariel-os/ariel-os"
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
-cfg-if = { version = "1.0.0" }
 cortex-m = { version = "0.7", default-features = false, features = [
   "inline-asm",
 ] }
@@ -81,45 +83,48 @@ portable-atomic = { version = "1.11.0", default-features = false, features = [
 riscv = { version = "0.15.0", default-features = false }
 semihosting = { version = "0.1.24", default-features = false }
 
-embassy-embedded-hal = { version = "0.5.0", default-features = false }
+embassy-boot = { version = "0.7.0", default-features = false }
+embassy-embedded-hal = { version = "0.6.0", default-features = false }
 embassy-executor = { version = "0.10.0", default-features = false }
 embassy-futures = { version = "0.1.2", default-features = false }
-embassy-hal-internal = { version = "0.3.0", default-features = false }
+embassy-hal-internal = { version = "0.5.0", default-features = false }
 embassy-net = { version = "0.9.1", default-features = false }
+embassy-net-driver-channel = { version = "0.4.0", default-features = false }
 embassy-net-wiznet = { version = "0.3.0", default-features = false }
-embassy-nrf = { version = "0.9.0", default-features = false }
-embassy-rp = { version = "0.8", default-features = false }
-embassy-stm32 = { version = "0.4", default-features = false }
-embassy-sync = { version = "0.7.2", default-features = false }
+embassy-nrf = { version = "0.11.0", default-features = false }
+embassy-rp = { version = "0.10.0", default-features = false }
+embassy-stm32 = { version = "0.6.0", default-features = false }
+embassy-sync = { version = "0.8.0", default-features = false }
 embassy-time = { version = "0.5.1", default-features = false }
 embassy-time-driver = { version = "0.2.2", default-features = false }
-embassy-time-queue-utils = { version = "0.3.0", default-features = false }
+embassy-time-queue-utils = { version = "0.3.2", default-features = false }
 embassy-usb = { version = "0.6.0", default-features = false }
 
 embedded-hal = { version = "1.0.0", default-features = false }
 embedded-hal-async = { version = "1.0.0", default-features = false }
-embedded-io = { version = "0.6.1", default-features = false }
-embedded-io-async = { version = "0.6.1", default-features = false }
+embedded-io = { version = "0.7.0", default-features = false }
+embedded-io-async = { version = "0.7.0", default-features = false }
 embedded-nal-async = { version = "0.9.0", default-features = false }
-embedded-nal-coap = "=0.1.0-alpha.5"
+embedded-nal-coap = "=0.1.0-alpha.6"
+embedded-storage = { version = "0.3.1" }
 embedded-storage-async = { version = "0.4.1" }
-embedded-test = { version = "0.7.1", default-features = false, features = [
+embedded-test = { version = "0.7.3", default-features = false, features = [
   "ariel-os-010",
 ] }
 
-esp-alloc = { version = "0.9.0", default-features = false }
-esp-bootloader-esp-idf = { version = "0.4.0", features = ["esp-rom-sys"] }
-esp-hal = { version = "~1.0.0", default-features = false, features = [
+esp-alloc = { version = "0.10.0", default-features = false }
+esp-bootloader-esp-idf = { version = "0.5.0", features = ["esp-rom-sys"] }
+esp-hal = { version = "~1.1.1", default-features = false, features = [
   "unstable",
 ] }
-esp-metadata-generated = { version = "0.3.0", default-features = false }
-esp-println = { version = "0.16.0", default-features = false }
-esp-radio = { version = "0.17.0", default-features = false }
-esp-radio-rtos-driver = { version = "0.2.0", default-features = false }
-esp-rom-sys = { version = "0.1.2", default-features = false }
-esp-sync = { version = "0.1.0", default-features = false }
-
-xtensa-lx-rt = { version = "0.21.0", default-features = false }
+esp-idf-part = { version = "0.7.0" }
+esp-metadata-generated = { version = "0.4.0", default-features = false }
+esp-println = { version = "0.17.0", default-features = false }
+esp-radio = { version = "0.18.0", default-features = false }
+esp-radio-rtos-driver = { version = "0.3.0", default-features = false }
+esp-rom-sys = { version = "0.1.4", default-features = false }
+esp-sync = { version = "0.2.1", default-features = false }
+xtensa-lx-rt = { version = "0.22.0", default-features = false }
 
 linkme = { version = "0.3.32" }
 
@@ -141,6 +146,8 @@ ariel-os-macros = { path = "src/ariel-os-macros" }
 ariel-os-native = { path = "src/ariel-os-native" }
 ariel-os-nrf = { path = "src/ariel-os-nrf" }
 ariel-os-nrf-time = { path = "src/ariel-os-nrf-time" }
+ariel-os-nvm-driver = { path = "src/ariel-os-nvm-driver" }
+ariel-os-nvm-layout = { path = "src/ariel-os-nvm-layout" }
 ariel-os-power = { path = "src/ariel-os-power" }
 ariel-os-random = { path = "src/ariel-os-random" }
 ariel-os-rp = { path = "src/ariel-os-rp" }
@@ -154,7 +161,6 @@ ariel-os-stm32 = { path = "src/ariel-os-stm32" }
 ariel-os-stm32-mapping = { path = "src/ariel-os-stm32-mapping" }
 ariel-os-storage = { path = "src/ariel-os-storage" }
 ariel-os-threads = { path = "src/ariel-os-threads" }
-ariel-os-update-transports = { path = "src/ariel-os-update-transports" }
 ariel-os-utils = { path = "src/ariel-os-utils", default-features = false }
 
 # Built-in sensor drivers.
@@ -178,7 +184,6 @@ heapless = { version = "0.9.1", default-features = false }
 jiff = { version = "0.2", default-features = false }
 ld-memory = { version = "0.3.2" }
 log = { version = "0.4.20", default-features = false }
-memsolve = { version = "0.3.1", default-features = false }
 nourl = { version = "0.2.0", default-features = false }
 once_cell = { version = "1.21.3", default-features = false, features = [
   "critical-section",
@@ -190,15 +195,19 @@ rand_core = { version = "0.9.3", default-features = false }
 reqwless = { version = "0.14", default-features = false }
 rtt-target = { version = "0.6.0" }
 
-bt-hci = { version = "0.6.0" }
+bt-hci = { version = "0.8.1" }
 rp-pac = { version = "7.0", default-features = false }
 serde = { version = "1.0.197", default-features = false }
 static_cell = { version = "2.1.1", default-features = false }
-trouble-host = { version = "0.5.0" }
+trouble-host = { version = "0.6.0" }
 
-# nrf-sdc 0.4.0 has not been released, yet. need it for bt-hci 0.6 bump
-#nrf-sdc = { version = "0.4.0" }
-nrf-sdc = { git = "https://github.com/alexmoon/nrf-sdc", rev = "d4d244d5ce21f59fa2263333cb1d8f2a5d997145" }
+# nrf-sdc = { version = "0.4.0" }
+# nrf-sdc 0.4.0 requires bt-hci 0.11, which cyw43 and esp-hal have not caught
+# up with yet.
+# This branch points to the latest bt-hci 0.8 commit, with backported support
+# for embassy-nrf 0.11.
+# nrf-sdc-v0.4.0+bt-hci-0.8+embassy-nrf-0.11
+nrf-sdc = { git = "https://github.com/ariel-os/nrf-sdc", rev = "fd518ccfdde702ecc58f9a52b0c69a5940e88839" }
 
 futures-util = { version = "0.3.32", default-features = false }
 nrf-modem = { version = "0.11.0" }

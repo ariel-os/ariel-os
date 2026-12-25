@@ -14,6 +14,10 @@ pub mod peripheral {
     pub use embassy_stm32::Peri;
 }
 
+#[cfg(feature = "bootloader")]
+#[doc(hidden)]
+pub mod bootloader;
+
 #[cfg(feature = "external-interrupts")]
 #[doc(hidden)]
 pub mod extint_registry;
@@ -30,9 +34,9 @@ pub mod spi;
 #[cfg(feature = "uart")]
 pub mod uart;
 
-#[cfg(feature = "storage")]
+#[cfg(feature = "nvm-driver")]
 #[doc(hidden)]
-pub mod storage;
+pub mod nvm;
 
 #[cfg(feature = "usb")]
 #[doc(hidden)]

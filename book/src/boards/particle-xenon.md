@@ -2,7 +2,7 @@
 
 ## References
 
-- [Manufacturer link](https://docs.particle.io/reference/discontinued/hardware/xenon-datasheet/)
+- [Manufacturer link](https://web.archive.org/web/20260607205223/https://docs.particle.io/reference/discontinued/hardware/xenon-datasheet/)
 
 ## laze Builders
 

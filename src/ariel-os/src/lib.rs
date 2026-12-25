@@ -60,7 +60,17 @@ pub use ariel_os_macros::task;
 #[cfg(any(feature = "threading", doc))]
 pub use ariel_os_macros::thread;
 
-pub use ariel_os_embassy::api::*;
+#[cfg(feature = "ble")]
+pub use ariel_os_embassy::api::ble;
+#[cfg(feature = "net")]
+pub use ariel_os_embassy::api::net;
+#[cfg(feature = "spi")]
+pub use ariel_os_embassy::api::spi;
+#[cfg(feature = "time")]
+pub use ariel_os_embassy::api::time;
+#[cfg(feature = "usb")]
+pub use ariel_os_embassy::api::usb;
+pub use ariel_os_embassy::api::{EMBASSY_TASKS, asynch, cell, delegate};
 
 pub mod config {
     //! Provides configuration to the system and the application.

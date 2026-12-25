@@ -1,5 +1,6 @@
 // @generated
 
+#[rustfmt::skip]
 pub fn main() {
     println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"adafruit-feather-nrf52840-express\"))"
@@ -21,7 +22,13 @@ pub fn main() {
         "cargo::rustc-check-cfg=cfg(context, values(\"espressif-esp32-c3-lcdkit\"))"
     );
     println!(
+        "cargo::rustc-check-cfg=cfg(context, values(\"espressif-esp32-c5-devkitc-1\"))"
+    );
+    println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"espressif-esp32-c6-devkitc-1\"))"
+    );
+    println!(
+        "cargo::rustc-check-cfg=cfg(context, values(\"espressif-esp32-c61-devkitc-1\"))"
     );
     println!("cargo::rustc-check-cfg=cfg(context, values(\"espressif-esp32-devkitc\"))");
     println!(
@@ -58,14 +65,17 @@ pub fn main() {
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf52dk\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf5340dk-app\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf5340dk-net\"))");
+    println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf54l15-tag-app\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf54l15dk-app\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf9151-dk\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"nrf9160dk-nrf9160\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"particle-xenon\"))");
+    println!("cargo::rustc-check-cfg=cfg(context, values(\"qorvo-dwm3001cdk\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"rpi-pico-w\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"rpi-pico\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"rpi-pico2-w\"))");
     println!("cargo::rustc-check-cfg=cfg(context, values(\"rpi-pico2\"))");
+    println!("cargo::rustc-check-cfg=cfg(context, values(\"rt-thread-art-pi2\"))");
     println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"seeedstudio-lora-e5-mini\"))"
     );

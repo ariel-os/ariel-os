@@ -1,6 +1,7 @@
-version: 0.4.1
+version: 0.5.0
 targets:
   espressif-esp32-s3-devkitc-1:
+    # Schematic <https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-DevKitC-1_V1.1_20220413.pdf>
     chip: esp32-s3-wroom-1
     flags:
       - has_usb_cdc_acm_port
@@ -8,7 +9,13 @@ targets:
     buttons:
       # button0
       - pin: GPIO0
+        # The NPN transistor pulls to DTR (an active-low signal) when RTS is
+        # high (also an active-low signal); however when RTS is low the pin
+        # is left floating, which still calls for enabling the internal pull-up.
+        resistor: none
         active: low
+        aliases:
+          - SW1
     uarts:
       - tx_pin: GPIO43
         rx_pin: GPIO44

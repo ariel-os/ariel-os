@@ -10,7 +10,7 @@ For more information on laze builders, check out [this page](../build-system.md#
 
 ### `nrf54l15dk-app`
 
-- **Tier:** 3
+- **Tier:** 2
 - **Chip:** [nRF54L15 application core](../chips/nrf54l15-app.md)
 - **Chip Ariel OS Name:** `nrf54l15-app`
 
@@ -34,7 +34,7 @@ laze build -b nrf54l15dk-app
 |User USB|<span title="not available on this piece of hardware">–</span>|
 |Ethernet over USB|<span title="not available on this piece of hardware">–</span>|
 |Wi-Fi|<span title="not available on this piece of hardware">–</span>|
-|Bluetooth Low Energy|<span title="available in hardware, but not currently supported by Ariel OS">❌</span>|
+|Bluetooth Low Energy|<span title="supported">✅</span>|
 |Hardware Random Number Generator|<span title="supported">✅</span>|
 |Persistent Storage|<span title="available in hardware, but not currently supported by Ariel OS">❌</span>|
 
