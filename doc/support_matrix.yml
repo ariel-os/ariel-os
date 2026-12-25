@@ -1589,6 +1589,13 @@ builders:
     support:
       ble: not_available
 
+  particle-xenon:
+    chip: nrf52840
+    tier: "3"
+    support:
+      user_usb: needs_testing
+      ethernet_over_usb: needs_testing
+
   qorvo-dwm3001cdk:
     chip: nrf52833
     tier: "3"
@@ -1997,6 +2004,11 @@ boards:
     url: https://web.archive.org/web/20250311221943/https://www.nordicsemi.com/Products/Development-hardware/nrf9160-dk
     builders:
       - nrf9160dk-nrf9160
+
+  - name: Particle Xenon
+    url: https://web.archive.org/web/20260607205223/https://docs.particle.io/reference/discontinued/hardware/xenon-datasheet/
+    builders:
+      - particle-xenon
 
   - name: Qorvo DWM3001CDK
     url: https://web.archive.org/web/20260712084449/https://www.qorvo.com/products/p/DWM3001CDK

@@ -18,6 +18,7 @@
 - [nRF54L15 Tag](./nrf54l15-tag.md)
 - [nRF9151-DK](./nrf9151-dk.md)
 - [nRF9160-DK](./nrf9160-dk.md)
+- [Particle Xenon](./particle-xenon.md)
 - [Qorvo DWM3001CDK](./qorvo-dwm3001cdk.md)
 - [Raspberry Pi Pico](./raspberry-pi-pico.md)
 - [Raspberry Pi Pico W](./raspberry-pi-pico-w.md)
