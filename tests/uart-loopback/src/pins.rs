@@ -119,9 +119,17 @@ ariel_os::hal::define_peripherals!(Peripherals {
 });
 
 // Side UART of Arduino v3 connector
-#[cfg(any(context = "st-nucleo-f401re", context = "st-nucleo-f411re"))]
+#[cfg(any(
+    context = "st-nucleo-f401re",
+    context = "st-nucleo-f411re",
+    context = "weactstudio-blackpill-v3_1"
+))]
 pub type TestUart<'a> = uart::USART1<'a>;
-#[cfg(any(context = "st-nucleo-f401re", context = "st-nucleo-f411re"))]
+#[cfg(any(
+    context = "st-nucleo-f401re",
+    context = "st-nucleo-f411re",
+    context = "weactstudio-blackpill-v3_1"
+))]
 ariel_os::hal::define_peripherals!(Peripherals {
     uart_rx: PA10,
     uart_tx: PA9,

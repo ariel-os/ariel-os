@@ -19,3 +19,4 @@ apps:
       - st-nucleo-wb55
       - st-steval-mkboxpro
       - stm32u083c-dk
+      - weactstudio-blackpill-v3_1
