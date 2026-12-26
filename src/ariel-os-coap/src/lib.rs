@@ -68,6 +68,11 @@ mod demo_setup {
         "A2027734322D35302D33312D46462D45462D33372D33322D333908A101A5010202412B2001215820AC75E9ECE3E50BFC8ED60399889522405C47BF16DF96660A41298CB4307F7EB62258206E5DE611388A4B8A8211334AC7D37ECB52A387D257E6DB3C2A93DF21FF3AFFC8"
     );
 
+    /// Symmetric key shared with the AS we accept tokens from.
+    // As a historic note, using "4" as a secret key was funny at the time of writing due to the
+    // eMudhra incident; being demo keys, this is harmless.
+    const AS_KEY: [u8; 32] = [4; 32];
+
     /// Assembles this module's components into a server security configuration.
     pub(super) fn build_demo_ssc() -> coapcore::seccfg::ConfigBuilder {
         let own_key = DEVICE_KEY;
@@ -87,6 +92,7 @@ mod demo_setup {
             .allow_unauthenticated(unauthenticated_scope)
             .with_own_edhoc_credential(own_credential, own_key)
             .with_known_edhoc_credential(admin_key, admin_scope)
+            .with_aif_symmetric_as_aesccm256(AS_KEY)
     }
 }
 
