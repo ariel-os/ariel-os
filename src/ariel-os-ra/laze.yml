@@ -1,0 +1,12 @@
+apps:
+  - name: crates/ariel-os-ra
+    selects:
+      - host-test-only
+    env:
+      global:
+        RUSTFLAGS:
+          - '--cfg context="ra"'
+          - '--cfg context="ra8p1"'
+        RUSTDOCFLAGS:
+          - '--cfg context="ra"'
+          - '--cfg context="ra8p1"'

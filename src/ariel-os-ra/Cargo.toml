@@ -1,0 +1,64 @@
+[package]
+name = "ariel-os-ra"
+version = "0.6.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+ariel-os-embassy-common = { workspace = true }
+ariel-os-random = { workspace = true, optional = true }
+ariel-os-utils = { workspace = true }
+critical-section = { workspace = true }
+defmt = { workspace = true, optional = true }
+embassy-hal-internal = { workspace = true }
+embassy-sync = { workspace = true }
+embassy-time-driver = { workspace = true, features = [
+  "tick-hz-1_000_000",
+], optional = true }
+embassy-time-queue-utils = { workspace = true, optional = true }
+embedded-hal = { workspace = true }
+embedded-hal-async = { workspace = true }
+rand_core = { workspace = true, optional = true }
+
+[build-dependencies]
+ariel-os-buildutils = { workspace = true }
+
+# Gating with `ariel-os` so CI runs don't depend on it.
+[target.'cfg(context = "ariel-os")'.dependencies]
+ariel-os-rt = { workspace = true, features = ["memory-x"] }
+
+[target.'cfg(context = "cortex-m")'.dependencies]
+cortex-m = { workspace = true }
+embassy-executor = { workspace = true, default-features = false, features = [
+  "platform-cortex-m",
+] }
+
+[target.'cfg(all(context = "ra8p1", target_arch = "arm"))'.dependencies]
+ariel-os-log = { workspace = true }
+ra-metapac = { workspace = true, features = [
+  "mem_ram1872k_flash1024k",
+  "ra8p1",
+  "rt",
+  "secure",
+] }
+
+[features]
+## Enables GPIO interrupt support.
+external-interrupts = ["ariel-os-embassy-common/external-interrupts"]
+
+## Enables seeding the random number generator from hardware.
+hwrng = ["dep:ariel-os-random", "dep:rand_core"]
+
+## Enables a time driver.
+time = ["dep:embassy-time-driver", "dep:embassy-time-queue-utils"]
+
+## Enables defmt support.
+defmt = ["dep:defmt"]
+
+# Features needed for `cargo test`.
+_test = ["external-interrupts"]
+
+[lints]
+workspace = true

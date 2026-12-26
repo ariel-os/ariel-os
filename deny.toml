@@ -39,6 +39,7 @@ exceptions = [
   { allow = ["BlueOak-1.0.0"], crate = "minicbor" },
   { allow = ["BlueOak-1.0.0"], crate = "minicbor-derive" },
   { allow = ["CC0-1.0"], crate = "tiny-keccak" },
+  { allow = ["LGPL-3.0-or-later"], crate = "ra-metapac" },
 ]
 
 [bans]

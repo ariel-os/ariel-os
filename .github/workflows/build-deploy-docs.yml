@@ -158,6 +158,15 @@ jobs:
                   uart,
                   " \
               -p ariel-os-stm32
+          RUSTDOCFLAGS='-D warnings --cfg context="ra" --cfg context="ra8p1" --cfg nightly' cargo doc \
+              --no-deps \
+              --features "
+                  defmt,
+                  external-interrupts,
+                  hwrng,
+                  time,
+                  " \
+              -p ariel-os-ra
           echo "<meta http-equiv=\"refresh\" content=\"0; url=ariel_os\">" > target/doc/index.html
           mkdir -p ./_site/dev/docs/api
           mv target/riscv32imac-unknown-none-elf/doc/ariel_os_esp/ ./_site/dev/docs/api
