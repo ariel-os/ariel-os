@@ -6,6 +6,8 @@ apps:
       - context::native
       # nrf54 non volatile memory access is not supported yet.
       - context::nrf54l
+      # RA non-volatile memory access is not supported yet.
+      - context::ra
       # Not yet supported (missing memory layout information)
       - context::stm32l072cz
       - context::stm32f042k6
