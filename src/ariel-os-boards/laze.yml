@@ -110,6 +110,13 @@ builders:
   - has_host_facing_uart
   - has_i2c_bus
   - has_leds
+- name: m5stack-cardputer-adv
+  parent: esp32s3fx8
+  provides:
+  - has_buttons
+  - has_i2c_bus
+  - has_usb_cdc_acm_port
+  - has_usb_device_port
 - name: makerdiary-nrf52840-mdk-usb-dongle
   parent: nrf52840
   provides:

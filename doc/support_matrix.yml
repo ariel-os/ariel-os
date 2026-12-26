@@ -1483,6 +1483,11 @@ builders:
       user_usb: not_available
       ethernet_over_usb: not_available
 
+  m5stack-cardputer-adv:
+    chip: esp32s3fx8
+    tier: "3"
+    support:
+
   makerdiary-nrf52840-mdk:
     chip: nrf52840
     tier: "3"
@@ -1933,6 +1938,11 @@ boards:
     url: https://web.archive.org/web/20250109121140/https://microbit.org/new-microbit/
     builders:
       - bbc-microbit-v2
+
+  - name: M5Stack Cardputer-Adv
+    url: https://web.archive.org/web/20261221153750/https://docs.m5stack.com/en/core/Cardputer-Adv
+    builders:
+      - m5stack-cardputer-adv
 
   - name: makerdiary nRF52840 MDK
     url: https://web.archive.org/web/20260522195443/https://wiki.makerdiary.com/nrf52840-mdk/
