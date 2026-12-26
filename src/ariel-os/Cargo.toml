@@ -232,7 +232,7 @@ defmt = [
   "ariel-os-threads?/defmt",
 ]
 # Enables logging support through `log`, see [`log`].
-log = ["ariel-os-embassy/log", "ariel-os-log/log"]
+log = ["ariel-os-coap?/log", "ariel-os-embassy/log", "ariel-os-log/log"]
 ## Enables benchmarking facilities.
 bench = ["dep:ariel-os-bench"]
 # Prints panic messages on the debug console.
