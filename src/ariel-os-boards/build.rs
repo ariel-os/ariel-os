@@ -44,6 +44,7 @@ pub fn main() {
         "cargo::rustc-check-cfg=cfg(context, values(\"espressif-esp8684-devkitc-02\"))"
     );
     println!("cargo::rustc-check-cfg=cfg(context, values(\"heltec-wifi-lora-32-v3\"))");
+    println!("cargo::rustc-check-cfg=cfg(context, values(\"m5stack-cardputer-adv\"))");
     println!(
         "cargo::rustc-check-cfg=cfg(context, values(\"makerdiary-nrf52840-mdk-usb-dongle\"))"
     );

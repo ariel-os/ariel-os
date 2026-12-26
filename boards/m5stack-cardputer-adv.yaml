@@ -1,0 +1,32 @@
+version: 0.5.0
+targets:
+  # Schematics:
+  # - <https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1178/Sch_M5CardputerAdv_v1.0_2025_06_20_17_19_58.pdf>
+  # - <https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1150/Sch_StampS3_v0.3.3.pdf>
+  m5stack-cardputer-adv:
+    chip: esp32s3fx8
+    flags:
+      - has_usb_cdc_acm_port
+      - has_usb_device_port
+    buttons:
+      # button0 (G0 / BOOT, pulled up to 3.3V via R18=10k on carrier and R4=10k on Stamp-S3A)
+      - pin: GPIO0
+        resistor: pullup
+        active: low
+        aliases:
+          - BOOT
+          - G0
+          - BTN2
+    i2c:
+      # Internal I2C bus (TCA8418RTWR 0x34, BMI270 0x69, ES8311 0x18, Cap-Bus P3, FPC1), 3.3k pull-ups (R36, R37)
+      - sda_pin: GPIO8
+        scl_pin: GPIO9
+        possible_peripherals:
+          - I2C0
+          - I2C1
+      # Grove HY2.0-4P port (J2, labeled HY-2.0_IIC), 10k pull-ups (R10, R3)
+      - sda_pin: GPIO2
+        scl_pin: GPIO1
+        possible_peripherals:
+          - I2C1
+          - I2C0
