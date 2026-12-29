@@ -63,12 +63,20 @@ fn main() {
     #[cfg(feature = "memory-x")]
     {
         let layout_kind = cfg_select! {
-            feature = "embassy-boot-loader" => ariel_os_nvm_layout::linker_script::LayoutKind::Bootloader {
-                bootloader_section_size_pages: ariel_os_nvm_layout::helpers::u64_from_env_maybe("BOOTLOADER_SECTION_SIZE_PAGES")
-            },
-            feature = "embassy-boot-application" => ariel_os_nvm_layout::linker_script::LayoutKind::ApplicationPartition {
-                bootloader_section_size_pages: ariel_os_nvm_layout::helpers::u64_from_env_maybe("BOOTLOADER_SECTION_SIZE_PAGES")
-            },
+            feature = "embassy-boot-loader" => {
+                ariel_os_nvm_layout::linker_script::LayoutKind::Bootloader {
+                    bootloader_section_size_pages: ariel_os_nvm_layout::helpers::u64_from_env_maybe(
+                        "BOOTLOADER_SECTION_SIZE_PAGES",
+                    ),
+                }
+            }
+            feature = "embassy-boot-application" => {
+                ariel_os_nvm_layout::linker_script::LayoutKind::ApplicationPartition {
+                    bootloader_section_size_pages: ariel_os_nvm_layout::helpers::u64_from_env_maybe(
+                        "BOOTLOADER_SECTION_SIZE_PAGES",
+                    ),
+                }
+            }
             _ => ariel_os_nvm_layout::linker_script::LayoutKind::Direct {},
         };
         let inputs = ariel_os_nvm_layout::linker_script::Inputs {
@@ -87,7 +95,9 @@ fn main() {
     #[cfg(feature = "esp-partition")]
     {
         let layout_kind = cfg_select! {
-            feature = "esp-device-update" => ariel_os_nvm_layout::partition_table::esp::LayoutKind::DualOta,
+            feature = "esp-device-update" => {
+                ariel_os_nvm_layout::partition_table::esp::LayoutKind::DualOta
+            }
             _ => ariel_os_nvm_layout::partition_table::esp::LayoutKind::Single,
         };
 
