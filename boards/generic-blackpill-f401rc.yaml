@@ -5,9 +5,12 @@ targets:
     flags:
       - has_usb_device_port
     ariel:
+      flags:
+        - has_swi
       global_env:
         CARGO_ENV:
           - CONFIG_VBUS_DETECTION=false
+          - CONFIG_SWI=WWDG
     leds:
       - pin: PC13
         color: blue
