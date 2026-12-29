@@ -304,11 +304,11 @@ define_uart_drivers!(
    UART4 => UART4,
    UART5 => UART5,
 );
-#[cfg(context = "stm32f401re")]
+#[cfg(any(context = "stm32f401re", context = "stm32f401rc"))]
 define_uart_drivers!(
-   USART1 => USART1,
-   USART2 => USART2,
-   USART6 => USART6,
+    USART1 => USART1,
+    USART2 => USART2,
+    USART6 => USART6,
 );
 #[cfg(context = "stm32f411re")]
 define_uart_drivers!(
@@ -429,7 +429,7 @@ pub fn init(peripherals: &mut crate::OptionalPeripherals) {
             let _ = peripherals.UART4.take().unwrap();
             let _ = peripherals.UART5.take().unwrap();
         }
-        context = "stm32f401re" => {
+        any(context = "stm32f401re", context = "stm32f401rc") => {
             let _ = peripherals.USART1.take().unwrap();
             let _ = peripherals.USART2.take().unwrap();
             let _ = peripherals.USART6.take().unwrap();
