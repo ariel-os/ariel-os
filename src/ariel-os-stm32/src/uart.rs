@@ -304,17 +304,11 @@ define_uart_drivers!(
    UART4 => UART4,
    UART5 => UART5,
 );
-#[cfg(context = "stm32f401re")]
+#[cfg(any(context = "stm32f401re", context = "stm32f401rc"))]
 define_uart_drivers!(
-   USART1 => USART1,
-   USART2 => USART2,
-   USART6 => USART6,
-);
-#[cfg(context = "stm32f401rc")]
-define_uart_drivers!(
-   USART1 => USART1,
-   USART2 => USART2,
-   USART6 => USART6,
+    USART1 => USART1,
+    USART2 => USART2,
+    USART6 => USART6,
 );
 #[cfg(context = "stm32f411re")]
 define_uart_drivers!(

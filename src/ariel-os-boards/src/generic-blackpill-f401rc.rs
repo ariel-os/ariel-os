@@ -6,8 +6,8 @@ pub mod pins {
         aliases : [] },
     ];
     ariel_os_hal::define_buttons![
-        { field_name : button0, type_name : Button0, pin : PA0, pull : Down, active :
-        High, aliases : [] },
+        { field_name : button0, type_name : Button0, pin : PA0, pull : None, active :
+        Low, aliases : [] },
     ];
 }
 #[allow(unused_variables)]

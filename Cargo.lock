@@ -6059,6 +6059,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "spi-nor"
+version = "0.0.0"
+dependencies = [
+ "ariel-os",
+ "ariel-os-boards",
+ "embassy-sync 0.8.0",
+ "embassy-time",
+ "embedded-hal-async",
+]
+
+[[package]]
 name = "spin"
 version = "0.9.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"

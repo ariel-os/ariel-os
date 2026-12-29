@@ -109,10 +109,12 @@ builders:
   provides:
   - has_buttons
   - has_leds
+  - has_swi
   - has_usb_device_port
   env:
     CARGO_ENV:
     - CONFIG_VBUS_DETECTION=false
+    - CONFIG_SWI=WWDG
 - name: heltec-wifi-lora-32-v3
   parent: esp32s3fx8
   provides:

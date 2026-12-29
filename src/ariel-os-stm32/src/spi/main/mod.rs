@@ -201,7 +201,7 @@ define_spi_drivers!(
    SPI1 => SPI1,
    SPI2 => SPI2,
    SPI3 => SPI3,
-   SPI4 => SPI4,
+   // TODO: the MCU has a fourth SPI peripheral, but it does not seem supported by Embassy.
 );
 #[cfg(context = "stm32f401rc")]
 define_spi_drivers!(
