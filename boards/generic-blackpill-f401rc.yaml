@@ -17,5 +17,5 @@ targets:
         active: low
     buttons:
       - pin: PA0
-        resistor: pulldown
-        active: high
+        resistor: none
+        active: low
