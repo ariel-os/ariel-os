@@ -13,7 +13,8 @@ pressing the button makes the LED blink faster or slower.
 
 The configuration of which GPIO is used for the LED
 and of which GPIO is used for reading the button state
-is in the [`pins`](./src/pins.rs) module.
+comes from the board's [SBD file](../../boards),
+through the `ariel_os_boards::pins` module.
 
 ## How to run
 
