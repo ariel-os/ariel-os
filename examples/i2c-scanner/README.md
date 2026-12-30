@@ -5,7 +5,7 @@
 This application demonstrates I2C initialization and usage.
 
 The configuration of which I2C bus and pins are used for the scanner is defined
-in the [`pins`](./src/pins.rs) module.
+in the board's [SBD file](../../boards), through the `ariel_os_boards::pins` module.
 
 ## How to run
 
