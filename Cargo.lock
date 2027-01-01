@@ -3821,9 +3821,9 @@ checksum = "841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100"
 
 [[package]]
 name = "hax-lib"
-version = "0.4.0"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e14b91f3c959e69795166fb5b61e46c6c41f32e6627443a329618c01fb2798b1"
+checksum = "378c1cfee2fafbfe481099d2bd0ef24c43d5235b70372b79a9548931a509ff77"
 dependencies = [
  "hax-lib-macros",
  "num-bigint",
@@ -3832,9 +3832,9 @@ dependencies = [
 
 [[package]]
 name = "hax-lib-macros"
-version = "0.4.0"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "914ab66e650cd1b2109185e7175e1407754efafda5da5fff854fb7473e376f48"
+checksum = "7bac275f4788aae9e42310e5516a3946282f251c883a8e59014149e22a8162f8"
 dependencies = [
  "hax-lib-macros-types",
  "proc-macro2",
@@ -3844,9 +3844,9 @@ dependencies = [
 
 [[package]]
 name = "hax-lib-macros-types"
-version = "0.4.0"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4eb1a610adbc947efc77adb73875320fef6f5f134ea88dcef5fdd02d62294159"
+checksum = "467fc4d4f373afae9e845e4f56c92380265e20805f5b5b5569955b9837ec4c90"
 dependencies = [
  "proc-macro2",
  "quote",
