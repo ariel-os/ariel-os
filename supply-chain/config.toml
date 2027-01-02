@@ -929,15 +929,15 @@ version = "0.1.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.hax-lib]]
-version = "0.4.0"
+version = "0.5.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.hax-lib-macros]]
-version = "0.4.0"
+version = "0.5.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.hax-lib-macros-types]]
-version = "0.4.0"
+version = "0.5.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.heapless]]
